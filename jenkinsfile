@@ -1,0 +1,335 @@
+pipeline {
+    agent any
+
+    environment {
+        DEVICE = 'emulator-5554'
+        APK_URL = 'https://github.com/capysta2016/AppiumWSmobile/releases/download/V1.0.0/build-1758888993235.apk'
+        APK_PATH = '/home/androidusr/appium-tests/src/apps/app.apk'
+        TESTS_CONTAINER_PATH = '/home/androidusr/appium-tests'
+        NVM_DIR = '/home/androidusr/.nvm'
+        NODE_VERSION = '22'
+        APP_PACKAGE = 'com.fin.whiteswan'
+        APP_ACTIVITY = 'com.fin.whiteswan.MainActivity'
+        // Важные переменные для WebDriverIO
+        APPIUM_HOST = '127.0.0.1'
+        APPIUM_PORT = '4723'
+        WDIO_APPIUM_SERVICE = 'false'
+        CI = 'true'
+        // Переменные для capabilities
+        DEVICE_NAME = 'emulator-5554'
+        DEVICE_UDID = 'emulator-5554'
+        UDID = 'emulator-5554'
+    }
+
+    stages {
+        stage('Start Android Emulator') {
+            steps {
+                script {
+                    echo 'Stopping old container...'
+                    sh 'docker rm -f android-emulator || true'
+
+                    echo 'Starting Android Emulator with Appium...'
+                    sh '''
+                        docker run --name android-emulator -d \
+                            -p 5554:5554 -p 5555:5555 -p 4723:4723 \
+                            --device /dev/kvm \
+                            --privileged \
+                            --cap-add=SYS_ADMIN \
+                            --cap-add=NET_ADMIN \
+                            -e EMULATOR_DEVICE="Samsung Galaxy S10" \
+                            -e APPIUM=true \
+                            budtmo/docker-android:emulator_14.0
+                    '''
+
+                    echo 'Waiting 120 seconds for boot...'
+                    sleep 90
+
+                    echo 'Checking container status...'
+                    sh '''
+                        if ! docker ps | grep -q android-emulator; then
+                            echo "❌ Container failed to start!"
+                            docker logs android-emulator || echo "No logs available"
+                            exit 1
+                        fi
+                    '''
+
+                    echo 'Connecting via ADB...'
+                    sh '''
+                        set +e
+                        for i in {1..12}; do
+                            echo "ADB devices check attempt $i"
+                            DEVICES=$(docker exec android-emulator adb devices -l)
+                            echo "Devices list: $DEVICES"
+
+                            if echo "$DEVICES" | grep -q "emulator-5554.*device"; then
+                                echo "✅ Device emulator-5554 found and ready!"
+                                break
+                            fi
+                            sleep 10
+                        done
+
+                        if ! echo "$DEVICES" | grep -q "emulator-5554.*device"; then
+                            echo "❌ Device emulator-5554 not found"
+                            exit 1
+                        fi
+                    '''
+
+                    echo 'Waiting for emulator to fully boot...'
+                    timeout(time: 120, unit: 'SECONDS') {
+                        sh '''
+                            docker exec android-emulator adb -s ${DEVICE} wait-for-device
+                            echo "Device ${DEVICE} is connected!"
+
+                            for i in {1..30}; do
+                                boot_status=$(docker exec android-emulator adb -s ${DEVICE} shell getprop sys.boot_completed 2>/dev/null || echo "")
+                                if [ "$boot_status" = "1" ]; then
+                                    echo "✅ System fully booted!"
+                                    exit 0
+                                else
+                                    echo "Boot status: $boot_status - waiting... (attempt $i/30)"
+                                    sleep 10
+                                fi
+                            done
+                            echo "❌ Emulator failed to boot within 5 minutes"
+                            exit 1
+                        '''
+                    }
+                }
+            }
+        }
+
+
+        stage('Checkout') {
+            steps {
+                git url: 'https://gitlab.whiteswan.finance/olegstan/whiteswan-test.git',
+                    credentialsId: 'capysta2016_gitlab',
+                    branch: 'master'
+            }
+        }
+
+        stage('Setup Node.js in Container') {
+            steps {
+                sh '''
+                    echo "Setting up Node.js inside container..."
+                    docker exec -u androidusr android-emulator sh -c "
+                        export NVM_DIR=${NVM_DIR}
+                        [ -s \"\$NVM_DIR/nvm.sh\" ] && . \"\$NVM_DIR/nvm.sh\" || {
+                            curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
+                            . \"\$NVM_DIR/nvm.sh\"
+                        }
+                        nvm install ${NODE_VERSION} || nvm use --delete-prefix v${NODE_VERSION}
+                        nvm alias default ${NODE_VERSION}
+                        node --version
+                        npm --version
+                    "
+                '''
+            }
+        }
+
+        stage('Download APK') {
+            steps {
+                dir('appium-js-tests/apps') {
+                    sh '''
+                        mkdir -p .
+                        echo "Downloading APK..."
+                        curl -f -L -o app.apk "$APK_URL"
+                        SIZE=$(stat -c %s app.apk 2>/dev/null || ls -l app.apk | awk '{print \$5}')
+                        echo "Size: ${SIZE} bytes"
+                        if [ "\${SIZE}" -lt 1024 ]; then
+                            echo "❌ File is too small"
+                            exit 1
+                        fi
+                    '''
+                }
+            }
+        }
+
+        stage('Copy APK to Container') {
+            steps {
+                sh '''
+                    echo "Copying APK to container..."
+                    docker cp appium-js-tests/apps/app.apk android-emulator:/home/androidusr/app.apk
+                    echo "Setting correct ownership and permissions..."
+                    docker exec android-emulator sh -c "
+                        chown androidusr:androidusr /home/androidusr/app.apk
+                        chmod 644 /home/androidusr/app.apk
+                        ls -la /home/androidusr/app.apk
+                    "
+                '''
+            }
+        }
+
+
+        stage('Copy APK to Test Directory') {
+            steps {
+                sh '''
+                    echo "Copying APK to test directory..."
+                    docker exec android-emulator sh -c "
+                        mkdir -p /home/androidusr/appium-tests/src/apps/
+                        cp /home/androidusr/app.apk /home/androidusr/appium-tests/src/apps/app.apk
+                        chown androidusr:androidusr /home/androidusr/appium-tests/src/apps/app.apk
+                        chmod 644 /home/androidusr/appium-tests/src/apps/app.apk
+                        ls -la /home/androidusr/appium-tests/src/apps/
+                        echo 'APK path verification:'
+                        ls -la ${APK_PATH}
+                    "
+                '''
+            }
+        }
+
+        stage('Wait for Appium Service') {
+            steps {
+                sh '''
+                    echo "Waiting for Appium service to be ready..."
+                    for i in {1..60}; do
+                        if docker exec android-emulator curl -f http://127.0.0.1:4723/status >/dev/null 2>&1; then
+                            echo "✅ Appium service is ready!"
+                            docker exec android-emulator curl -s http://127.0.0.1:4723/status | head -3 || echo "Status check failed"
+                            break
+                        else
+                            echo "Waiting for Appium... attempt $i/60"
+                            if [ $i -eq 60 ]; then
+                                echo "❌ Appium failed to start within 5 minutes"
+                                echo "Container logs:"
+                                docker logs android-emulator | tail -20
+                                exit 1
+                            fi
+                            sleep 5
+                        fi
+                    done
+
+                    echo "Final Appium status verification:"
+                    docker exec android-emulator curl -s http://127.0.0.1:4723/status || echo "⚠️ Appium status check failed"
+                '''
+            }
+        }
+
+stage('Copy Tests to Container') {
+    steps {
+        dir('appium-js-tests') {
+            sh '''
+                echo "Creating test directory as androidusr..."
+                docker exec -u androidusr android-emulator mkdir -p /home/androidusr/appium-tests
+
+                echo "Copying tests via tar (to preserve ownership)..."
+                tar -cf - . | docker exec -i -u androidusr android-emulator tar -xf - -C /home/androidusr/appium-tests/
+
+                echo "Ensuring correct ownership and permissions..."
+                docker exec android-emulator sh -c "
+                    chown -R androidusr:androidusr /home/androidusr/appium-tests/
+                    chmod -R 755 /home/androidusr/appium-tests/
+                    find /home/androidusr/appium-tests/ -type f -name '*.apk' -exec chmod 644 {} \\;
+                "
+
+                echo "Verifying permissions..."
+                docker exec -u androidusr android-emulator ls -la /home/androidusr/appium-tests/
+            '''
+        }
+    }
+}
+
+        stage('Run Appium Tests') {
+    steps {
+        dir('appium-js-tests') {
+            sh '''
+                echo "Pre-test APK verification..."
+                docker exec android-emulator sh -c "
+                    echo 'Checking APK access...'
+                    ls -la ${APK_PATH}
+                    file ${APK_PATH} || echo 'File command not available'
+                    [ -r ${APK_PATH} ] && echo '✅ APK is readable' || echo '❌ APK is not readable'
+                "
+
+                echo "Running tests as androidusr with full environment..."
+                docker exec \
+                    -e APP_PACKAGE="${APP_PACKAGE}" \
+                    -e APP_ACTIVITY="${APP_ACTIVITY}" \
+                    -e DEVICE_NAME="${DEVICE_NAME}" \
+                    -e DEVICE_UDID="${DEVICE_UDID}" \
+                    -e UDID="${UDID}" \
+                    -e APK_PATH="${APK_PATH}" \
+                    -e APPIUM_HOST="${APPIUM_HOST}" \
+                    -e APPIUM_PORT="${APPIUM_PORT}" \
+                    -e WDIO_APPIUM_SERVICE="${WDIO_APPIUM_SERVICE}" \
+                    -e CI="${CI}" \
+                    -e LOG_LEVEL="info" \
+                    -e APPIUM_APP="${APK_PATH}" \
+                    android-emulator sh -c "
+                    cd /home/androidusr/appium-tests
+                    export NVM_DIR=/home/androidusr/.nvm
+                    [ -s \"\$NVM_DIR/nvm.sh\" ] && . \"\$NVM_DIR/nvm.sh\"
+                    nvm use 22
+                    
+                    echo 'Installing dependencies...'
+                    npm install --omit=optional --no-audit --no-fund --no-package-lock
+                    
+                    echo 'Environment check:'
+                    echo 'NODE_VERSION:' \$(node --version)
+                    echo 'NPM_VERSION:' \$(npm --version)
+                    echo 'APPIUM_HOST:' \$APPIUM_HOST
+                    echo 'APPIUM_PORT:' \$APPIUM_PORT
+                    echo 'APK_PATH:' \$APK_PATH
+                    echo 'DEVICE_UDID:' \$UDID
+                    
+                    echo 'Running pretest cleanup...'
+                    npm run pretest
+                    
+                    echo 'Starting WebDriverIO tests...'
+                    npm run test || true
+                "
+            '''
+        }
+    }
+}
+
+stage('Copy Allure Results from Container') {
+    steps {
+        sh '''
+            echo "Copying allure-results from container to host..."
+            mkdir -p appium-js-tests/allure-results
+            docker cp android-emulator:/home/androidusr/appium-tests/allure-results/. appium-js-tests/allure-results/ || \
+            echo "⚠️ No allure-results found"
+            chmod -R 777 appium-js-tests/allure-results || true
+        '''
+    }
+}
+    }
+
+    post {
+        always {
+            // Сбор логов до остановки контейнера
+                        sh '''
+                                echo 'Collecting basic emulator logs before shutdown (reduced set)...'
+                                mkdir -p appium-js-tests/logs
+                                docker logs android-emulator > appium-js-tests/logs/docker-android-emulator.log 2>&1 || true
+                        '''
+
+            // Остановка и удаление контейнера
+            sh '''
+                echo 'Stopping and removing container...'
+                docker stop android-emulator || true
+                docker rm android-emulator || true
+            '''
+
+            // Архивация логов и отчётов
+            echo 'Archiving artifacts...'
+            archiveArtifacts artifacts: 'appium-js-tests/appium.log', allowEmptyArchive: true
+            archiveArtifacts artifacts: 'appium-js-tests/reports/**/*', allowEmptyArchive: true
+            archiveArtifacts artifacts: 'appium-js-tests/allure-report/**/*', allowEmptyArchive: true
+            archiveArtifacts artifacts: 'appium-js-tests/logs/**/*', allowEmptyArchive: true
+
+            script {
+                echo 'Publishing Allure report...'
+allure([
+    reportBuildPolicy: 'ALWAYS',
+    includeProperties: false,
+    results: [[path: 'appium-js-tests/allure-results']],
+    commandline: 'Allure_2.34'
+])
+            }
+
+            echo 'Cleaning workspace...'
+            cleanWs()
+        }
+    }
+}

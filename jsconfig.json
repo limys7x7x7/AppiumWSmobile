@@ -1,0 +1,17 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "types": [
+            "node",
+            "webdriverio"
+        ],
+        "baseUrl": "."
+    },
+    "exclude": [
+        "node_modules",
+        "allure-report",
+        "allure-results"
+    ]
+}

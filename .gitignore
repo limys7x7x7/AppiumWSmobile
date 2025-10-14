@@ -1,0 +1,13 @@
+# Node.js
+/node_modules/
+
+# Appium (legacy project-local cache)
+/.appium-home/
+
+# VS Code
+/.vscode/
+
+# Allure
+/allure-results/
+/allure-report/
+
