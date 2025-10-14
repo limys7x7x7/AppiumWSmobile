@@ -276,8 +276,8 @@ run_tests:
         source /tmp/mailhog.env
         echo "Setting Mailhog IP in test container: $MAILHOG_IP"
         
-        # Add mailhog host entry to test container
-        docker exec android-emulator sh -c "echo '$MAILHOG_IP mailhog' >> /etc/hosts"
+        # Add mailhog host entry to test container (with root privileges)
+        docker exec -u root android-emulator sh -c "echo '$MAILHOG_IP mailhog' >> /etc/hosts"
         docker exec android-emulator sh -c "echo 'Added mailhog: $MAILHOG_IP' && cat /etc/hosts | grep mailhog"
       else
         echo "❌ Mailhog environment file not found"
