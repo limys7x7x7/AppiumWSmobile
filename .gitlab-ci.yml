@@ -178,7 +178,6 @@ download_apk:
         echo "❌ File is too small"
         exit 1
       fi
-    
     - echo "Copying APK to container..."
     - docker cp src/apps/app.apk android-emulator:/home/androidusr/app.apk
     - |
@@ -188,7 +187,6 @@ download_apk:
         chmod 644 /home/androidusr/app.apk
         ls -la /home/androidusr/app.apk
       "
-    
     - |
       echo "Copying APK to test directory..."
       docker exec android-emulator sh -c "
