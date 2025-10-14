@@ -275,10 +275,8 @@ run_tests:
       if [ -f /tmp/mailhog.env ]; then
         source /tmp/mailhog.env
         echo "Setting Mailhog IP in test container: $MAILHOG_IP"
-        
-        # Add mailhog host entry to test container (using androidusr with sudo)
-        docker exec android-emulator sh -c "echo '$MAILHOG_IP mailhog' | sudo tee -a /etc/hosts > /dev/null"
-        docker exec android-emulator sh -c "echo 'Added mailhog: $MAILHOG_IP' && cat /etc/hosts | grep mailhog"
+        echo "MAILHOG_IP=$MAILHOG_IP" > /tmp/container_mailhog.env
+        echo "✅ Mailhog IP will be passed via environment variable"
       else
         echo "❌ Mailhog environment file not found"
         exit 1
@@ -286,6 +284,9 @@ run_tests:
     
     - echo "Running tests with external Appium server..."
     - |
+      # Load Mailhog IP for container
+      source /tmp/container_mailhog.env
+      
       docker exec \
         -e APP_PACKAGE="${APP_PACKAGE}" \
         -e APP_ACTIVITY="${APP_ACTIVITY}" \
@@ -299,7 +300,7 @@ run_tests:
         -e CI="${CI}" \
         -e LOG_LEVEL="info" \
         -e APPIUM_APP="${APK_PATH}" \
-        -e MAILHOG_BASE_URL="http://mailhog:8025" \
+        -e MAILHOG_BASE_URL="http://$MAILHOG_IP:8025" \
         android-emulator sh -c "
         cd /home/androidusr/appium-tests
         export NVM_DIR=/home/androidusr/.nvm
