@@ -261,7 +261,7 @@ export function buildCapabilities({ execTimeout = 5000 } = {}) {
     baseCaps['appium:suppressKillServer'] = true;
     // ГЛАВНОЕ: отключаем проверки IME и настроек (сервис settings не работает)
     baseCaps['appium:skipDeviceInitialization'] = true;
-    baseCaps['appium:skipServerInstallation'] = true; // 🔍 DEBUG: Пропускаем установку UiAutomator2 сервера
+    // ✅ УБРАЛИ: skipServerInstallation - он мешал установке UiAutomator2 инструментации
     baseCaps['appium:ignoreUnimportantViews'] = true;
     // 🎯 КОРНЕВАЯ ПРОБЛЕМА: cmd package НЕ РАБОТАЕТ, но pm РАБОТАЕТ! 
     // Отключаем ВСЕ проверки связанные с package manager
@@ -278,7 +278,8 @@ export function buildCapabilities({ execTimeout = 5000 } = {}) {
     baseCaps['appium:allowTestPackages'] = true;
     
     // 🔧 UiAutomator2 настройки для стабильной работы в CI
-    baseCaps['appium:skipServerInstallation'] = true;
+    // ✅ УБРАЛИ: skipServerInstallation - разрешаем нормальную установку UiAutomator2 
+    baseCaps['appium:disableIdLocatorAutocompletion'] = true;
     baseCaps['appium:disableIdLocatorAutocompletion'] = true;
     
     // Отключаем клавиатурные настройки полностью
