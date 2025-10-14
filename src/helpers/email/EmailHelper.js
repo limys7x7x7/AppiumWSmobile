@@ -3,7 +3,8 @@ import utf8 from 'utf8';
 import quotedPrintable from 'quoted-printable';
 import * as cheerio from 'cheerio';
 
-const MAILHOG_BASE_URL = 'http://mailhog.testing.whiteswan.finance';
+// Use environment variable in CI, fallback to local development URL
+const MAILHOG_BASE_URL = process.env.CI ? 'http://mailhog:8025' : 'http://mailhog.testing.whiteswan.finance';
 const DEFAULT_HEADERS = { 'Content-Type': 'text/html; charset=UTF-8' };
 const EMAIL_SUBJECTS = {
   LOGIN:
@@ -16,6 +17,7 @@ const RETRY_DELAY = 2000;
 
 class EmailHelper {
   static createApiClient() {
+    console.log(`EmailHelper: Using Mailhog URL: ${MAILHOG_BASE_URL}`);
     return axios.create({
       baseURL: MAILHOG_BASE_URL,
       withCredentials: true,
@@ -27,8 +29,10 @@ class EmailHelper {
     try {
       const api = this.createApiClient();
       const response = await api.get('/api/v1/messages');
+      console.log(`EmailHelper: Successfully fetched ${response.data.length || 0} emails`);
       return response.data;
     } catch (error) {
+      console.error(`EmailHelper: Failed to fetch emails from ${MAILHOG_BASE_URL}:`, error.message);
       throw new Error(`Failed to fetch emails: ${error.message}`);
     }
   }
@@ -56,9 +60,15 @@ class EmailHelper {
   static async getWaitEmailCode(email, operation = 'login') {
     const expectedSubject =
       operation === 'recovery' ? EMAIL_SUBJECTS.RECOVERY : EMAIL_SUBJECTS.LOGIN;
+    
+    console.log(`EmailHelper: Waiting for email code for ${email}, operation: ${operation}`);
+    console.log(`EmailHelper: Expected subject pattern: ${expectedSubject}`);
+    
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
       try {
         const emails = await this.fetchEmails();
+        console.log(`EmailHelper: Attempt ${attempt}/${MAX_RETRIES} - Found ${emails.length || 0} total emails`);
+        
         const filteredEmails = emails
           .filter((elem) => elem.Content.Headers.Subject?.[0]?.includes(expectedSubject))
           .filter((elem) => elem.Content.Headers.To?.[0]?.includes(email))
@@ -67,13 +77,22 @@ class EmailHelper {
             subject: elem.Content.Headers.Subject?.[0] || '',
             body: elem.Content.Body,
           }));
-        if (filteredEmails.length > 0) return this.processEmailBody(filteredEmails[0].body);
+          
+        console.log(`EmailHelper: Filtered emails for ${email}: ${filteredEmails.length}`);
+        
+        if (filteredEmails.length > 0) {
+          console.log(`EmailHelper: Found matching email on attempt ${attempt}`);
+          return this.processEmailBody(filteredEmails[0].body);
+        }
       } catch (error) {
-        console.error(`Attempt ${attempt} failed:`, error.message);
+        console.error(`EmailHelper: Attempt ${attempt} failed:`, error.message);
       }
-      if (attempt < MAX_RETRIES) await new Promise((r) => setTimeout(r, RETRY_DELAY));
+      if (attempt < MAX_RETRIES) {
+        console.log(`EmailHelper: Waiting ${RETRY_DELAY}ms before next attempt...`);
+        await new Promise((r) => setTimeout(r, RETRY_DELAY));
+      }
     }
-    throw new Error(`No email found after ${MAX_RETRIES} attempts`);
+    throw new Error(`EmailHelper: No email found after ${MAX_RETRIES} attempts for ${email}`);
   }
 }
 

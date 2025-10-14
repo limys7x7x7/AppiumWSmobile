@@ -14,6 +14,10 @@ variables:
   DEVICE_NAME: "emulator-5554"
   DEVICE_UDID: "emulator-5554"
   UDID: "emulator-5554"
+  # Email service configuration
+  MAILHOG_HOST: "mailhog"
+  MAILHOG_PORT: "8025"
+  MAILHOG_API_PORT: "8025"
 
 stages:
   - setup
@@ -38,6 +42,9 @@ start_emulator:
     - docker --version
     - ls -la /dev/kvm && echo "✅ KVM device available" || echo "⚠️ KVM device not found"
     
+    - echo "Creating Docker network for services..."
+    - docker network create ci-network --driver bridge || echo "Network already exists"
+    
     - echo "Stopping old container..."
     - docker rm -f android-emulator || true
     
@@ -47,6 +54,7 @@ start_emulator:
     - df -h
     - |
       docker run --name android-emulator -d \
+        --network ci-network \
         -p 5554:5554 -p 5555:5555 -p 4723:4723 \
         --device /dev/kvm \
         --privileged \
@@ -213,7 +221,37 @@ run_tests:
   tags:
     - android
   image: docker:latest
+  services:
+    - name: mailhog/mailhog:latest
+      alias: mailhog
   needs: ["download_apk"]
+  before_script:
+    - apk add --no-cache curl netcat-openbsd
+    - echo "Checking Mailhog service availability..."
+    - |
+      for i in $(seq 1 30); do
+        if nc -z mailhog 8025; then
+          echo "✅ Mailhog service is accessible on port 8025"
+          break
+        else
+          echo "Waiting for Mailhog... attempt $i/30"
+          if [ $i -eq 30 ]; then
+            echo "❌ Mailhog service failed to start"
+            exit 1
+          fi
+          sleep 2
+        fi
+      done
+    - echo "Testing Mailhog API endpoint..."
+    - curl -f http://mailhog:8025/api/v1/messages || echo "⚠️ Mailhog API check failed"
+    
+    - echo "Connecting Mailhog to Android emulator network..."
+    - MAILHOG_CONTAINER=$(docker ps --filter "ancestor=mailhog/mailhog" --format "{{.ID}}" | head -1)
+    - echo "Mailhog container ID: $MAILHOG_CONTAINER"
+    - docker network connect ci-network $MAILHOG_CONTAINER || echo "Already connected or network issue"
+    - echo "Getting Mailhog IP in ci-network..."
+    - MAILHOG_IP=$(docker inspect $MAILHOG_CONTAINER | grep -A1 '"ci-network"' -A10 | grep '"IPAddress"' | cut -d'"' -f4)
+    - echo "Mailhog IP in ci-network: $MAILHOG_IP"
   script:
     - echo "Copying test source code to container..."
     - tar --exclude='src/apps' -cf - . | docker exec -i -u androidusr android-emulator tar -xf - -C /home/androidusr/appium-tests/
@@ -244,6 +282,7 @@ run_tests:
         -e CI="${CI}" \
         -e LOG_LEVEL="info" \
         -e APPIUM_APP="${APK_PATH}" \
+        -e MAILHOG_BASE_URL="http://${MAILHOG_IP}:8025" \
         android-emulator sh -c "
         cd /home/androidusr/appium-tests
         export NVM_DIR=/home/androidusr/.nvm
@@ -259,7 +298,15 @@ run_tests:
         echo 'APK_PATH:' \$APK_PATH
         echo 'DEVICE_UDID:' \$UDID
         echo 'WDIO_APPIUM_SERVICE:' \$WDIO_APPIUM_SERVICE
+        echo 'MAILHOG_BASE_URL:' \$MAILHOG_BASE_URL
         ls -la \$APK_PATH
+        
+        echo 'Testing Mailhog connectivity from container...'
+        apk add --no-cache curl
+        curl -f \$MAILHOG_BASE_URL/api/v1/messages || echo '⚠️ Mailhog not reachable from container'
+        
+        echo 'Testing EmailHelper connectivity...'
+        node src/helpers/email/test-mailhog.js || echo '⚠️ EmailHelper test failed'
         
         echo 'Running pretest cleanup...'
         npm run pretest
