@@ -244,14 +244,6 @@ run_tests:
       done
     - echo "Testing Mailhog API endpoint..."
     - curl -f http://mailhog:8025/api/v1/messages || echo "⚠️ Mailhog API check failed"
-    
-    - echo "Connecting Mailhog to Android emulator network..."
-    - MAILHOG_CONTAINER=$(docker ps --filter "ancestor=mailhog/mailhog" --format "{{.ID}}" | head -1)
-    - echo "Mailhog container ID: $MAILHOG_CONTAINER"
-    - docker network connect ci-network $MAILHOG_CONTAINER || echo "Already connected or network issue"
-    - echo "Getting Mailhog IP in ci-network..."
-    - MAILHOG_IP=$(docker inspect $MAILHOG_CONTAINER | grep -A1 '"ci-network"' -A10 | grep '"IPAddress"' | cut -d'"' -f4)
-    - echo "Mailhog IP in ci-network: $MAILHOG_IP"
   script:
     - echo "Copying test source code to container..."
     - tar --exclude='src/apps' -cf - . | docker exec -i -u androidusr android-emulator tar -xf - -C /home/androidusr/appium-tests/
@@ -282,7 +274,7 @@ run_tests:
         -e CI="${CI}" \
         -e LOG_LEVEL="info" \
         -e APPIUM_APP="${APK_PATH}" \
-        -e MAILHOG_BASE_URL="http://${MAILHOG_IP}:8025" \
+        -e MAILHOG_BASE_URL="http://mailhog:8025" \
         android-emulator sh -c "
         cd /home/androidusr/appium-tests
         export NVM_DIR=/home/androidusr/.nvm
@@ -304,9 +296,6 @@ run_tests:
         echo 'Testing Mailhog connectivity from container...'
         apk add --no-cache curl
         curl -f \$MAILHOG_BASE_URL/api/v1/messages || echo '⚠️ Mailhog not reachable from container'
-        
-        echo 'Testing EmailHelper connectivity...'
-        node src/helpers/email/test-mailhog.js || echo '⚠️ EmailHelper test failed'
         
         echo 'Running pretest cleanup...'
         npm run pretest
