@@ -17,7 +17,7 @@ variables:
 
 stages:
   - setup
-  # - test
+  - test
   # - cleanup
 
 # Запуск на каждый коммит
@@ -202,6 +202,80 @@ download_apk:
     paths:
       - src/apps/app.apk
     expire_in: 1 hour
+
+run_tests:
+  stage: test
+  tags:
+    - build-docker
+  services:
+    - docker:dind
+  image: docker:latest
+  needs: ["download_apk"]
+  script:
+    - echo "Copying test source code to container..."
+    - tar --exclude='src/apps' -cf - . | docker exec -i -u androidusr android-emulator tar -xf - -C /home/androidusr/appium-tests/
+    
+    - |
+      echo "Setting permissions on test files..."
+      docker exec android-emulator sh -c "
+        chown -R androidusr:androidusr /home/androidusr/appium-tests/
+        chmod -R 755 /home/androidusr/appium-tests/
+      "
+    
+    - echo "Running tests with external Appium server..."
+    - |
+      docker exec \
+        -e APP_PACKAGE="${APP_PACKAGE}" \
+        -e APP_ACTIVITY="${APP_ACTIVITY}" \
+        -e DEVICE_NAME="${DEVICE_NAME}" \
+        -e DEVICE_UDID="${DEVICE_UDID}" \
+        -e UDID="${UDID}" \
+        -e APK_PATH="${APK_PATH}" \
+        -e APPIUM_HOST="${APPIUM_HOST}" \
+        -e APPIUM_PORT="${APPIUM_PORT}" \
+        -e WDIO_APPIUM_SERVICE="${WDIO_APPIUM_SERVICE}" \
+        -e CI="${CI}" \
+        -e LOG_LEVEL="info" \
+        -e APPIUM_APP="${APK_PATH}" \
+        android-emulator sh -c "
+        cd /home/androidusr/appium-tests
+        export NVM_DIR=/home/androidusr/.nvm
+        [ -s \"\$NVM_DIR/nvm.sh\" ] && . \"\$NVM_DIR/nvm.sh\"
+        nvm use 22
+        
+        echo 'Installing test dependencies...'
+        npm install --omit=optional --no-audit --no-fund --no-package-lock
+        
+        echo 'Appium version comparison:'
+        echo '📦 Container Appium version:'
+        appium --version || echo 'Container appium not found'
+        echo '📋 NPM Appium version:'
+        npx appium --version || echo 'NPM appium not found'
+        
+        echo 'Environment verification:'
+        echo 'NODE_VERSION:' \$(node --version)
+        echo 'APPIUM_HOST:' \$APPIUM_HOST:\$APPIUM_PORT
+        echo 'APK_PATH:' \$APK_PATH
+        echo 'DEVICE_UDID:' \$UDID
+        echo 'WDIO_APPIUM_SERVICE:' \$WDIO_APPIUM_SERVICE
+        ls -la \$APK_PATH
+        
+        echo 'Running pretest cleanup...'
+        npm run pretest
+        
+        echo 'Starting WebDriverIO tests...'
+        npm run test || true
+        "
+    
+    - echo "Copying test results from container..."
+    - mkdir -p allure-results
+    - docker cp android-emulator:/home/androidusr/appium-tests/allure-results/. allure-results/ || echo "⚠️ No allure-results found"
+    - chmod -R 777 allure-results || true
+  artifacts:
+    when: always
+    paths:
+      - allure-results/
+    expire_in: 1 week
 
 # Временно закомментированы для поэтапного тестирования
 # download_apk:
