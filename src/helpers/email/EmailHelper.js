@@ -3,8 +3,8 @@ import utf8 from 'utf8';
 import quotedPrintable from 'quoted-printable';
 import * as cheerio from 'cheerio';
 
-// Use environment variable in CI, fallback to local development URL
-const MAILHOG_BASE_URL = process.env.CI ? 'http://mailhog:8025' : 'http://mailhog.testing.whiteswan.finance';
+// Use MAILHOG_BASE_URL from environment if set, otherwise fallback to previous logic
+const MAILHOG_BASE_URL = process.env.MAILHOG_BASE_URL || (process.env.CI ? 'http://mailhog:8025' : 'http://mailhog.testing.whiteswan.finance');
 const DEFAULT_HEADERS = { 'Content-Type': 'text/html; charset=UTF-8' };
 const EMAIL_SUBJECTS = {
   LOGIN:
