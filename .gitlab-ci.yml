@@ -157,6 +157,54 @@ wait_appium:
       echo "Final Appium status verification:"
       docker exec android-emulator curl -s http://127.0.0.1:4723/status || echo "⚠️ Appium status check failed"
 
+download_apk:
+  stage: setup
+  tags:
+    - build-docker
+  services:
+    - docker:dind
+  image: docker:latest
+  needs: ["start_emulator"]
+  before_script:
+    - apk add --no-cache curl
+  script:
+    - mkdir -p src/apps
+    - echo "Downloading APK..."
+    - curl -f -L -o src/apps/app.apk "$APK_URL"
+    - SIZE=$(stat -c %s src/apps/app.apk 2>/dev/null || ls -l src/apps/app.apk | awk '{print $5}')
+    - echo "Size: ${SIZE} bytes"
+    - |
+      if [ "${SIZE}" -lt 1024 ]; then
+        echo "❌ File is too small"
+        exit 1
+      fi
+    
+    - echo "Copying APK to container..."
+    - docker cp src/apps/app.apk android-emulator:/home/androidusr/app.apk
+    - |
+      echo "Setting correct ownership and permissions..."
+      docker exec android-emulator sh -c "
+        chown androidusr:androidusr /home/androidusr/app.apk
+        chmod 644 /home/androidusr/app.apk
+        ls -la /home/androidusr/app.apk
+      "
+    
+    - |
+      echo "Copying APK to test directory..."
+      docker exec android-emulator sh -c "
+        mkdir -p /home/androidusr/appium-tests/src/apps/
+        cp /home/androidusr/app.apk /home/androidusr/appium-tests/src/apps/app.apk
+        chown androidusr:androidusr /home/androidusr/appium-tests/src/apps/app.apk
+        chmod 644 /home/androidusr/appium-tests/src/apps/app.apk
+        ls -la /home/androidusr/appium-tests/src/apps/
+        echo 'APK path verification:'
+        ls -la ${APK_PATH}
+      "
+  artifacts:
+    paths:
+      - src/apps/app.apk
+    expire_in: 1 hour
+
 # Временно закомментированы для поэтапного тестирования
 # download_apk:
 #   stage: setup
@@ -239,8 +287,8 @@ wait_appium:
 #       echo "Final Appium status verification:"
 #       docker exec android-emulator curl -s http://127.0.0.1:4723/status || echo "⚠️ Appium status check failed"
 
-# run_tests:
-#   stage: test
+# wait_appium:
+#   stage: setup
 #   tags:
 #     - build-docker
 #   services:
