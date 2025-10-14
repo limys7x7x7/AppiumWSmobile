@@ -227,21 +227,31 @@ run_tests:
   needs: ["download_apk"]
   before_script:
     - apk add --no-cache curl netcat-openbsd
-    - echo "Checking Mailhog service availability..."
+    - echo "Setting up Mailhog connectivity..."
     - |
+      # Test connectivity to Mailhog service alias
       for i in $(seq 1 30); do
         if nc -z mailhog 8025; then
-          echo "✅ Mailhog service is accessible on port 8025"
+          echo "✅ Mailhog service is accessible at mailhog:8025"
           break
         else
           echo "Waiting for Mailhog... attempt $i/30"
           if [ $i -eq 30 ]; then
-            echo "❌ Mailhog service failed to start"
+            echo "❌ Mailhog service not accessible after 30 attempts"
             exit 1
           fi
           sleep 2
         fi
       done
+      
+      # Get Mailhog IP address for forwarding to test container
+      MAILHOG_IP=$(getent hosts mailhog | awk '{print $1}')
+      if [ -z "$MAILHOG_IP" ]; then
+        echo "❌ Could not resolve mailhog IP"
+        exit 1
+      fi
+      echo "Resolved Mailhog IP: $MAILHOG_IP"
+      echo "MAILHOG_IP=$MAILHOG_IP" >> /tmp/mailhog.env
     - echo "Testing Mailhog API endpoint..."
     - curl -f http://mailhog:8025/api/v1/messages || echo "⚠️ Mailhog API check failed"
   script:
@@ -258,6 +268,21 @@ run_tests:
     - echo "Pre-test system check..."
     - docker exec android-emulator free -h || echo "⚠️ Cannot check memory"
     - docker exec android-emulator ps aux | grep emulator || echo "⚠️ Cannot check emulator process"
+    
+    - echo "Setting up Mailhog connectivity in test container..."
+    - |
+      # Get Mailhog IP from environment file
+      if [ -f /tmp/mailhog.env ]; then
+        source /tmp/mailhog.env
+        echo "Setting Mailhog IP in test container: $MAILHOG_IP"
+        
+        # Add mailhog host entry to test container
+        docker exec android-emulator sh -c "echo '$MAILHOG_IP mailhog' >> /etc/hosts"
+        docker exec android-emulator sh -c "echo 'Added mailhog: $MAILHOG_IP' && cat /etc/hosts | grep mailhog"
+      else
+        echo "❌ Mailhog environment file not found"
+        exit 1
+      fi
     
     - echo "Running tests with external Appium server..."
     - |
@@ -294,7 +319,6 @@ run_tests:
         ls -la \$APK_PATH
         
         echo 'Testing Mailhog connectivity from container...'
-        apk add --no-cache curl
         curl -f \$MAILHOG_BASE_URL/api/v1/messages || echo '⚠️ Mailhog not reachable from container'
         
         echo 'Running pretest cleanup...'
