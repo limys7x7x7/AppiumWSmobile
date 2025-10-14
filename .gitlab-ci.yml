@@ -172,10 +172,10 @@ download_apk:
     - echo "Downloading APK..."
     - curl -f -L -o src/apps/app.apk "$APK_URL"
     - SIZE=$(stat -c %s src/apps/app.apk 2>/dev/null || ls -l src/apps/app.apk | awk '{print $5}')
-    - echo "Size: ${SIZE} bytes"
+    - echo "Size colon ${SIZE} bytes"
     - |
       if [ "${SIZE}" -lt 1024 ]; then
-        echo "❌ File is too small"
+        echo "File is too small"
         exit 1
       fi
     - echo "Copying APK to container..."
@@ -195,7 +195,7 @@ download_apk:
         chown androidusr:androidusr /home/androidusr/appium-tests/src/apps/app.apk
         chmod 644 /home/androidusr/appium-tests/src/apps/app.apk
         ls -la /home/androidusr/appium-tests/src/apps/
-        echo 'APK path verification:'
+        echo APK path verification
         ls -la ${APK_PATH}
       "
   artifacts:
