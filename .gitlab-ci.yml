@@ -14,9 +14,6 @@ variables:
   DEVICE_NAME: "emulator-5554"
   DEVICE_UDID: "emulator-5554"
   UDID: "emulator-5554"
-  # Docker-in-Docker настройки
-  DOCKER_DRIVER: overlay2
-  DOCKER_TLS_CERTDIR: ""
 
 stages:
   - setup
@@ -37,19 +34,20 @@ start_emulator:
   before_script:
     - apk add --no-cache curl
   script:
-    - echo "Checking KVM availability..."
-    - ls -la /dev/kvm || echo "⚠️ /dev/kvm not available - emulator will be slow"
-    - lsmod | grep kvm || echo "⚠️ KVM module not loaded"
+    - echo "Checking Docker and KVM access..."
+    - docker --version
+    - ls -la /dev/kvm && echo "✅ KVM device available" || echo "⚠️ KVM device not found"
     
     - echo "Stopping old container..."
     - docker rm -f android-emulator || true
     
-    - echo "Starting Android Emulator with Appium..."
+    - echo "Starting Android Emulator with Appium and 4GB shared memory..."
     - |
       docker run --name android-emulator -d \
         -p 5554:5554 -p 5555:5555 -p 4723:4723 \
         --device /dev/kvm \
         --privileged \
+        --shm-size=4g \
         --cap-add=SYS_ADMIN \
         --cap-add=NET_ADMIN \
         -e EMULATOR_DEVICE="Samsung Galaxy S10" \
@@ -66,6 +64,9 @@ start_emulator:
         docker logs android-emulator || echo "No logs available"
         exit 1
       fi
+    
+    - echo "Checking KVM inside emulator container..."
+    - docker exec android-emulator ls -la /dev/kvm && echo "✅ KVM accessible in container" || echo "⚠️ KVM not accessible inside emulator container"
     
     - echo "Connecting via ADB..."
     - |
