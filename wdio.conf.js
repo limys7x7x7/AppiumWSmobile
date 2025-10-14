@@ -80,7 +80,8 @@ const useExternalAppium = process.env.WDIO_APPIUM_SERVICE === 'false' || isCI;
 const resolvedAppiumPort = getAppiumPort();
 const resolvedHostname = process.env.APPIUM_HOST || (isCI ? 'localhost' : 'localhost');
 const probeHost = getAppiumProbeHost(resolvedHostname);
-const externalBasePath = '/wd/hub';
+// Appium 3.x использует новый W3C стандарт без /wd/hub
+const externalBasePath = '/';  // Изменено для Appium 3.x
 const internalBasePath = '/';
 
 const LOGCAT_TAIL_LINES = 200;
