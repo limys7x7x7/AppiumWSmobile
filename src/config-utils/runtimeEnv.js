@@ -185,9 +185,8 @@ export function buildCapabilities({ execTimeout = 5000 } = {}) {
   const baseCaps = {
     platformName: 'Android',
     'appium:platformVersion': platformVersion,
-    // 🔥 РАДИКАЛЬНОЕ РЕШЕНИЕ: Переходим на Espresso в CI 
-    // Espresso не зависит от cmd package как UiAutomator2
-    'appium:automationName': isCi ? 'Espresso' : 'UiAutomator2',
+    // � ИСПРАВЛЕНИЕ: Используем UiAutomator2 везде (стабильнее для production APK)
+    'appium:automationName': 'UiAutomator2',
     'appium:autoGrantPermissions': true,
     'appium:ignoreHiddenApiPolicyError': true,
     'appium:disableWindowAnimation': true,
@@ -271,21 +270,16 @@ export function buildCapabilities({ execTimeout = 5000 } = {}) {
     baseCaps['appium:skipLogCapture'] = true;
     baseCaps['appium:relaxedSecurityEnabled'] = true;
     baseCaps['appium:ignorePermissions'] = true;
-    // 🎯 ESPRESSO FIX: ОТКЛЮЧАЕМ ANIMATION CHECKS - НЕ ОБРАЩАЕМСЯ К SETTINGS!
-    baseCaps['appium:disableWindowAnimation'] = false; // Парадокс - отключаем отключение!
+    // 🔧 UiAutomator2 настройки для CI
+    baseCaps['appium:disableWindowAnimation'] = false;
     baseCaps['appium:skipDeviceInitialization'] = true;
-    baseCaps['appium:espressoServerLaunchTimeout'] = 30000;
-    // 🔥 ГЛАВНОЕ: Заставляем использовать старый pm вместо cmd package
+    baseCaps['appium:uiautomator2ServerLaunchTimeout'] = 30000;
     baseCaps['appium:useKeystore'] = false;
     baseCaps['appium:allowTestPackages'] = true;
     
-    // 🎯 ESPRESSO FIX: Отключаем все проверки settings service
+    // 🔧 UiAutomator2 настройки для стабильной работы в CI
     baseCaps['appium:skipServerInstallation'] = true;
     baseCaps['appium:disableIdLocatorAutocompletion'] = true;
-    baseCaps['appium:espressoBuildConfig'] = JSON.stringify({
-      skipRInstallation: true,
-      skipServerInstallation: true
-    });
     
     // Отключаем клавиатурные настройки полностью
     baseCaps['appium:dontStopAppOnReset'] = true;
