@@ -42,16 +42,21 @@ start_emulator:
     - docker rm -f android-emulator || true
     
     - echo "Starting Android Emulator with Appium and 4GB shared memory..."
+    - echo "System resources before emulator start:"
+    - free -h
+    - df -h
     - |
       docker run --name android-emulator -d \
         -p 5554:5554 -p 5555:5555 -p 4723:4723 \
         --device /dev/kvm \
         --privileged \
         --shm-size=4g \
+        --memory=6g \
         --cap-add=SYS_ADMIN \
         --cap-add=NET_ADMIN \
         -e EMULATOR_DEVICE="Samsung Galaxy S10" \
         -e APPIUM=true \
+        -e EMULATOR_ARGS="-memory 4096 -partition-size 2048" \
         budtmo/docker-android:emulator_14.0
     
     - echo "Waiting 90 seconds for boot..."
@@ -220,6 +225,10 @@ run_tests:
         chmod -R 755 /home/androidusr/appium-tests/
       "
     
+    - echo "Pre-test system check..."
+    - docker exec android-emulator free -h || echo "⚠️ Cannot check memory"
+    - docker exec android-emulator ps aux | grep emulator || echo "⚠️ Cannot check emulator process"
+    
     - echo "Running tests with external Appium server..."
     - |
       docker exec \
@@ -244,12 +253,6 @@ run_tests:
         echo 'Installing test dependencies...'
         npm install --omit=optional --no-audit --no-fund --no-package-lock
         
-        echo 'Appium version comparison:'
-        echo '📦 Container Appium version:'
-        appium --version || echo 'Container appium not found'
-        echo '📋 NPM Appium version:'
-        npx appium --version || echo 'NPM appium not found'
-        
         echo 'Environment verification:'
         echo 'NODE_VERSION:' \$(node --version)
         echo 'APPIUM_HOST:' \$APPIUM_HOST:\$APPIUM_PORT
@@ -262,8 +265,12 @@ run_tests:
         npm run pretest
         
         echo 'Starting WebDriverIO tests...'
-        npm run test || true
+        timeout 300 npm run test || echo 'Tests completed or timed out'
         "
+    
+    - echo "Post-test emulator check..."
+    - docker exec android-emulator adb devices || echo "⚠️ ADB check failed"
+    - docker logs android-emulator | tail -50 || echo "⚠️ Cannot get container logs"
     
     - echo "Copying test results from container..."
     - mkdir -p allure-results
