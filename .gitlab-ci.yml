@@ -36,25 +36,9 @@ run_tests:
     - curl -f -L -o src/apps/app.apk "$APK_URL"
     - SIZE=$(stat -c %s src/apps/app.apk 2>/dev/null || ls -l src/apps/app.apk | awk '{print $5}')
     - echo "Size colon ${SIZE} bytes"
-    - |
-      if [ "${SIZE}" -lt 1024 ]; then
-        echo "File is too small"
-        exit 1
-      fi
+    - if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
     - echo "Testing Mailhog connectivity..."
-    - for i in $(seq 1 30); do
-        if nc -z mailhog 8025; then
-          echo "✅ Mailhog service is accessible at mailhog:8025"
-          break
-        else
-          echo "Waiting for Mailhog... attempt $i/30"
-          if [ $i -eq 30 ]; then
-            echo "❌ Mailhog service not accessible after 30 attempts"
-            exit 1
-          fi
-          sleep 2
-        fi
-      done
+    - for i in $(seq 1 30); do if nc -z mailhog 8025; then echo "✅ Mailhog service is accessible at mailhog:8025"; break; else echo "Waiting for Mailhog... attempt $i/30"; if [ $i -eq 30 ]; then echo "❌ Mailhog service not accessible after 30 attempts"; exit 1; fi; sleep 2; fi; done
     - MAILHOG_IP=$(getent hosts mailhog | awk '{print $1}')
     - if [ -z "$MAILHOG_IP" ]; then
         echo "❌ Could not resolve mailhog IP"
