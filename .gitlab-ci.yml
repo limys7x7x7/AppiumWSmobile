@@ -124,6 +124,39 @@ setup_nodejs:
         npm --version
       "
 
+wait_appium:
+  stage: setup
+  tags:
+    - build-docker
+  services:
+    - docker:dind
+  image: docker:latest
+  needs: ["start_emulator"]
+  before_script:
+    - apk add --no-cache curl
+  script:
+    - echo "Waiting for Appium service to be ready..."
+    - |
+      for i in {1..60}; do
+        if docker exec android-emulator curl -f http://127.0.0.1:4723/status >/dev/null 2>&1; then
+          echo "✅ Appium service is ready!"
+          docker exec android-emulator curl -s http://127.0.0.1:4723/status | head -3 || echo "Status check failed"
+          break
+        else
+          echo "Waiting for Appium... attempt $i/60"
+          if [ $i -eq 60 ]; then
+            echo "❌ Appium failed to start within 5 minutes"
+            echo "Container logs:"
+            docker logs android-emulator | tail -20
+            exit 1
+          fi
+          sleep 5
+        fi
+      done
+      
+      echo "Final Appium status verification:"
+      docker exec android-emulator curl -s http://127.0.0.1:4723/status || echo "⚠️ Appium status check failed"
+
 # Временно закомментированы для поэтапного тестирования
 # download_apk:
 #   stage: setup
