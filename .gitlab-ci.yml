@@ -52,6 +52,7 @@ run_tests:
     nvm install $NODE_VERSION
     nvm use $NODE_VERSION
     npm install
+    npx appium driver install uiautomator2@5.0.5
     npm audit fix || true
     echo "KVM modules loaded:" && lsmod | grep kvm || echo "No kvm module"
     echo "CPU virtualization flags:" && egrep -c '(vmx|svm)' /proc/cpuinfo
@@ -90,6 +91,6 @@ run_tests:
     if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
     echo "Emulator setup complete"
   script:
-    npx wdio run wdio.conf.js
+    npm run test:ci
 
 
