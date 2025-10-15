@@ -119,7 +119,7 @@ export const config = {
           allowInsecure: ['chromedriver_autodownload'],
           basePath: '/',
           port: resolvedAppiumPort,
-          driver: ['./node_modules/appium-uiautomator2-driver'],
+          useDrivers: 'uiautomator2',
           logLevel: 'debug',
           logTimestamp: true,
           debugLogSpacing: true
