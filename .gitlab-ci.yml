@@ -52,8 +52,8 @@ run_tests:
     nvm install $NODE_VERSION
     nvm use $NODE_VERSION
     npm install
-  npx appium driver install uiautomator2@5.0.5 --source=local || npx appium driver update uiautomator2@5.0.5 || true
-  npx appium driver list --installed
+    npx appium driver install uiautomator2@5.0.5 --source=local || npx appium driver update uiautomator2@5.0.5 || true
+    npx appium driver list --installed
     npm audit fix || true
     echo "KVM modules loaded:" && lsmod | grep kvm || echo "No kvm module"
     echo "CPU virtualization flags:" && egrep -c '(vmx|svm)' /proc/cpuinfo
