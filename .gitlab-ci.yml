@@ -55,6 +55,7 @@ run_tests:
     npm install
     npm install typescript --save-dev
     npm install appium-uiautomator2-driver@5.0.5 --save-dev
+    export APPIUM_HOME=$(pwd)/.appium-home
     npx appium driver install uiautomator2 || true
     npm audit fix || true
     export NODE_PATH=$(pwd)/node_modules
