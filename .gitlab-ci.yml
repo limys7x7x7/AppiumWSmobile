@@ -2,7 +2,7 @@
 variables:
   APK_URL: "https://github.com/capysta2016/AppiumWSmobile/releases/download/V1.0.0/build-1759958172031.apk"
   APK_PATH: "src/apps/app.apk"
-  NODE_VERSION: "22"
+  NODE_VERSION: "16"
   APP_PACKAGE: "com.fin.whiteswan"
   APP_ACTIVITY: "com.fin.whiteswan.MainActivity"
   APPIUM_HOST: "127.0.0.1"
@@ -65,6 +65,7 @@ run_tests:
     [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
     nvm install $NODE_VERSION || nvm use --delete-prefix v$NODE_VERSION
     nvm alias default $NODE_VERSION
+    nvm use $NODE_VERSION
     node --version
     npm --version
     echo "Installing test dependencies..."
