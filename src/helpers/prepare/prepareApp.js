@@ -86,7 +86,10 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
         timeoutMsg: 'Приложение не достигло стабильного состояния',
       },
     );
-    await driver.pause(3000);
+    await driver.pause(10000);
+    if (process.env.INLINE_STEP_SCREENSHOTS === 'false') {
+      await attachScreenshot('После ожидания инициализации приложения');
+    }
     console.log('[prepareApp] Ищем кнопку "Начать" с увеличенным таймаутом...');
     const startButtonFound = await LoginPage.findStartButton(15000);
     if (startButtonFound) {
