@@ -18,7 +18,7 @@ run_tests:
   stage: test
   tags:
     - android
-  image: us-docker.pkg.dev/android-emulator-268719/images/34-google-x64:34.1.18
+  image: us-docker.pkg.dev/android-emulator-268719/images/30-google-x64:30.1.2
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
