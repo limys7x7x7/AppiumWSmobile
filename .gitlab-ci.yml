@@ -59,7 +59,7 @@ run_tests:
     # Create and start emulator
     echo "Starting Android emulator..."
     avdmanager create avd -n test -k "system-images;android-34;google_apis;x86_64" --device "pixel_7"
-    emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 2048 -gpu swiftshader_indirect &
+    emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 2048 -gpu swiftshader_indirect -wipe-data -verbose -no-snapshot-save > emulator.log 2>&1 &
     adb wait-for-device
     for i in $(seq 1 30); do
       boot_status=$(adb shell getprop sys.boot_completed 2>/dev/null || echo "")
@@ -79,11 +79,14 @@ run_tests:
     - if [ -s "$NVM_DIR/nvm.sh" ]; then source "$NVM_DIR/nvm.sh"; fi
     - nvm use $NODE_VERSION
     - export APPIUM_PORT=4723
-    - npx appium --address 127.0.0.1 --port 4723 &
+    - npx appium --address 127.0.0.1 --port 4723 --relaxed-security --log-level info > appium.log 2>&1 &
     - sleep 5
+    - curl -s http://127.0.0.1:4723/status | grep -q "ready" || (echo "Appium not ready"; exit 1)
     - npm test
   artifacts:
     when: always
     paths:
       - allure-results/
+      - emulator.log
+      - appium.log
     expire_in: 1 week
