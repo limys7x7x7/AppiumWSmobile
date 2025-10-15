@@ -75,8 +75,8 @@ const { caps: generatedCaps, meta } = buildCapabilities({ execTimeout: execTimeo
 
 const reporterEnvVars = getReportedEnvVars({ ...meta, isCi: isCI });
 
-// Appium теперь может быть внешним (CI) или внутренним (локально)
-const useExternalAppium = process.env.WDIO_APPIUM_SERVICE === 'false' || isCI;
+// Appium теперь может быть внешним только если явно указано WDIO_APPIUM_SERVICE=true
+const useExternalAppium = process.env.WDIO_APPIUM_SERVICE === 'true';
 const resolvedAppiumPort = getAppiumPort();
 const resolvedHostname = process.env.APPIUM_HOST || (isCI ? 'localhost' : 'localhost');
 const probeHost = getAppiumProbeHost(resolvedHostname);
