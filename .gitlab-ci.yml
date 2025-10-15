@@ -25,6 +25,8 @@ run_tests:
       - .android/
       - node_modules/
   before_script: |
+    echo "Check emulator component in SDK:" && sdkmanager --list | grep emulator || echo "Emulator component not found in SDK!"
+    apt-get update && apt-get install -y kmod
     echo "Checking /dev/kvm permissions:" && ls -l /dev/kvm || echo "/dev/kvm not found"
     echo "Checking KVM availability with kvm-ok:" && kvm-ok || echo "kvm-ok failed"
     apt-get update && apt-get install -y curl wget unzip openjdk-17-jdk
@@ -40,6 +42,8 @@ run_tests:
     export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
     yes | sdkmanager --licenses > /dev/null 2>&1 || true
     sdkmanager "system-images;android-34;google_apis;x86_64" "platform-tools" "emulator"
+    export PATH=$PATH:$ANDROID_HOME/emulator
+    echo "Check emulator binary:" && ls -l $ANDROID_HOME/emulator/emulator || echo "Emulator binary not found!"
     # Setup Node.js
     curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
     export NVM_DIR="$HOME/.nvm"
