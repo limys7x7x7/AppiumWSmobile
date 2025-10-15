@@ -53,7 +53,7 @@ run_tests:
     nvm use $NODE_VERSION
     npm install
     npm install typescript --save-dev
-    npx appium driver install appium-uiautomator2-driver@5.0.5 --source=local || npx appium driver update appium-uiautomator2-driver@5.0.5 || true
+    npm install appium-uiautomator2-driver@5.0.5 --save-dev
     npx appium driver list --installed
     npm audit fix || true
     echo "KVM modules loaded:" && lsmod | grep kvm || echo "No kvm module"
