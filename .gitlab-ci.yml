@@ -51,7 +51,7 @@ run_tests:
     # Setup Node.js
     curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
     export NVM_DIR="$HOME/.nvm"
-    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+    [ -s "$NVM_DIR/nvm.sh" ] && source "$NVM_DIR/nvm.sh"
     nvm install $NODE_VERSION
     nvm use $NODE_VERSION
     npm install
@@ -76,7 +76,7 @@ run_tests:
     echo "Emulator setup complete"
   script:
     - export NVM_DIR="$HOME/.nvm"
-    - [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+    - if [ -s "$NVM_DIR/nvm.sh" ]; then source "$NVM_DIR/nvm.sh"; fi
     - nvm use $NODE_VERSION
     - npx appium --address 127.0.0.1 --port 4723 &
     - sleep 5
