@@ -36,7 +36,7 @@ run_tests:
     mv /tmp/cmdline-tools /opt/android-sdk/cmdline-tools/latest
     export ANDROID_HOME=/opt/android-sdk
     export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-    yes | sdkmanager --licenses
+    yes | sdkmanager --licenses || true
     sdkmanager "system-images;android-34;google_apis;x86_64" "platform-tools" "emulator"
     # Download APK
     echo "Downloading APK..."
