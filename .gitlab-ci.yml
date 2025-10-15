@@ -56,8 +56,8 @@ run_tests:
     echo "CPU virtualization flags:" && egrep -c '(vmx|svm)' /proc/cpuinfo
     # Create and start emulator
     echo "Starting Android emulator..."
-    avdmanager create avd -n test -k "system-images;android-34;google_apis;x86_64" --device "pixel_7"
-    emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 2048 -gpu swiftshader_indirect -wipe-data -verbose -no-snapshot-save -accel auto > emulator.log 2>&1 &
+    avdmanager create avd -n test -k "system-images;android-31;google_apis;x86_64" --device "pixel_7"
+    emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 2048 -gpu swiftshader_indirect -wipe-data -verbose -no-snapshot-save -accel auto -no-snapshot > emulator.log 2>&1 &
     sleep 5
     echo "emulator.log file info:" && ls -l emulator.log
     echo "emulator.log content (first 40 lines):" && head -40 emulator.log || echo "No emulator.log content"
@@ -89,6 +89,8 @@ run_tests:
     if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
     echo "Attempting to clear package before install..."
     adb shell pm clear com.fin.whiteswan || echo "Package not found or not installed, skipping clear"
+    echo "Checking free space on emulator..."
+    adb shell df -h || echo "df command failed"
     echo "Installing APK..."
     adb install src/apps/app.apk
     echo "Emulator setup complete"
