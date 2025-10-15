@@ -88,23 +88,8 @@ run_tests:
     SIZE=$(stat -c %s src/apps/app.apk 2>/dev/null || ls -l src/apps/app.apk | awk '{print $5}')
     echo "Size: ${SIZE} bytes"
     if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
-    echo "Attempting to clear package before install..."
-    adb shell pm clear com.fin.whiteswan || echo "Package not found or not installed, skipping clear"
-    echo "Checking free space on emulator..."
-    adb shell df -h || echo "df command failed"
-    echo "Installing APK..."
-    adb install src/apps/app.apk
     echo "Emulator setup complete"
   script:
-     java -version
-     node -v
-     npm -v
-     adb version
-     emulator -version
-     sdkmanager --list
-     npx appium --version
-     npx appium driver list
-     ps aux | grep emulator
-     ps aux | grep appium
+    npx wdio run wdio.conf.js
 
 
