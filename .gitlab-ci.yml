@@ -22,6 +22,7 @@ run_tests:
     sed -i 's/deb.debian.org/archive.debian.org/g' /etc/apt/sources.list
     sed -i 's/security.debian.org/archive.debian.org/g' /etc/apt/sources.list
     sed -i '/stretch-updates/d' /etc/apt/sources.list
+    mkdir -p /usr/share/man/man1
     apt-get update && apt-get install -y curl wget unzip openjdk-8-jdk
     echo "Downloading APK..."
     mkdir -p src/apps
