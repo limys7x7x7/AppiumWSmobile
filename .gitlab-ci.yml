@@ -55,7 +55,10 @@ run_tests:
     # Create and start emulator
     echo "Starting Android emulator..."
     avdmanager create avd -n test -k "system-images;android-34;google_apis;x86_64" --device "pixel_7"
-    emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 2048 -gpu swiftshader_indirect -wipe-data -verbose -no-snapshot-save > emulator.log 2>&1 &
+    emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 2048 -gpu swiftshader_indirect -wipe-data -verbose -no-snapshot-save -accel kvm > emulator.log 2>&1 &
+    echo "Checking KVM status in emulator.log..."
+    sleep 5
+    grep -i kvm emulator.log || echo "KVM status not found in emulator.log"
     adb wait-for-device
     for i in $(seq 1 30); do
       boot_status=$(adb shell getprop sys.boot_completed 2>/dev/null || echo "")
