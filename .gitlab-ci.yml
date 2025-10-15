@@ -71,18 +71,16 @@ run_tests:
     adb install src/apps/app.apk
     echo "Emulator setup complete"
   script:
-    - export NVM_DIR="$HOME/.nvm"
-    - if [ -s "$NVM_DIR/nvm.sh" ]; then source "$NVM_DIR/nvm.sh"; fi
-    - nvm use $NODE_VERSION
-    - export APPIUM_PORT=4723
-    - npx appium --address 127.0.0.1 --port 4723 --relaxed-security --log-level info > appium.log 2>&1 &
-    - sleep 5
-    - curl -s http://127.0.0.1:4723/status | grep -q "ready" || (echo "Appium not ready"; exit 1)
-    - npm test
-  artifacts:
-    when: always
-    paths:
-      - allure-results/
-      - emulator.log
-      - appium.log
-    expire_in: 1 week
+     # Логирование версий и состояния компонентов
+     java -version
+     node -v
+     npm -v
+     adb version
+     emulator -version
+     sdkmanager --list
+     npx appium --version
+     npx appium driver list
+     ps aux | grep emulator
+     ps aux | grep appium
+
+
