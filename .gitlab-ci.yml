@@ -41,7 +41,8 @@ run_tests:
     export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
     which sdkmanager || (echo "sdkmanager not found in PATH!" && exit 1)
     yes | sdkmanager --licenses > /dev/null 2>&1 || true
-    sdkmanager "system-images;android-34;google_apis;x86_64" "platform-tools" "emulator"
+    echo "Install Android API 31 system image"
+    sdkmanager "system-images;android-31;google_apis;x86_64" "platform-tools" "emulator"
     export PATH=$PATH:$ANDROID_HOME/emulator
     echo "Check emulator binary:" && ls -l $ANDROID_HOME/emulator/emulator || echo "Emulator binary not found!"
     # Setup Node.js
