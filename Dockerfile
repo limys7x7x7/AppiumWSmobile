@@ -64,7 +64,7 @@ ENV APPIUM_HOME=/app/.appium-home
 RUN mkdir -p $APPIUM_HOME
 
 # Install Appium driver
-RUN npx appium driver install uiautomator2 || true
+RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && npx appium driver install uiautomator2 || true
 
 # Set Node path for Appium
 ENV NODE_PATH=/app/node_modules
