@@ -38,13 +38,6 @@ run_tests:
     export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
     yes | sdkmanager --licenses > /dev/null 2>&1 || true
     sdkmanager "system-images;android-34;google_apis;x86_64" "platform-tools" "emulator"
-    # Download APK
-    echo "Downloading APK..."
-    mkdir -p src/apps
-    curl -f -L -o src/apps/app.apk "$APK_URL"
-    SIZE=$(stat -c %s src/apps/app.apk 2>/dev/null || ls -l src/apps/app.apk | awk '{print $5}')
-    echo "Size: ${SIZE} bytes"
-    if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
     # Setup Node.js
     curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
     export NVM_DIR="$HOME/.nvm"
@@ -52,10 +45,15 @@ run_tests:
     nvm install $NODE_VERSION
     nvm use $NODE_VERSION
     npm install
+    echo "KVM modules loaded:" && lsmod | grep kvm || echo "No kvm module"
+    echo "CPU virtualization flags:" && egrep -c '(vmx|svm)' /proc/cpuinfo
     # Create and start emulator
     echo "Starting Android emulator..."
     avdmanager create avd -n test -k "system-images;android-34;google_apis;x86_64" --device "pixel_7"
     emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 2048 -gpu swiftshader_indirect -wipe-data -verbose -no-snapshot-save -accel kvm > emulator.log 2>&1 &
+    sleep 5
+    echo "emulator.log file info:" && ls -l emulator.log
+    echo "emulator.log content (first 40 lines):" && head -40 emulator.log || echo "No emulator.log content"
     echo "Checking KVM status in emulator.log..."
     sleep 5
     grep -i kvm emulator.log || echo "KVM status not found in emulator.log"
@@ -64,22 +62,28 @@ run_tests:
       boot_status=$(adb shell getprop sys.boot_completed 2>/dev/null || echo "")
       anim_status=$(adb shell getprop init.svc.bootanim 2>/dev/null || echo "")
       if [ "$boot_status" = "1" ] || [ "$anim_status" = "stopped" ]; then
-        echo "✅ System fully booted!"
+        echo "System fully booted!"
         break
       else
         echo "Boot status: $boot_status, bootanim: $anim_status - waiting... (attempt $i/30)"
         sleep 10
       fi
       if [ $i -eq 30 ]; then
-        echo "❌ Emulator did not boot in time"
+        echo "Emulator did not boot in time"
         exit 1
       fi
     done
+    # Download APK
+    echo "Downloading APK..."
+    mkdir -p src/apps
+    curl -f -L -o src/apps/app.apk "$APK_URL"
+    SIZE=$(stat -c %s src/apps/app.apk 2>/dev/null || ls -l src/apps/app.apk | awk '{print $5}')
+    echo "Size: ${SIZE} bytes"
+    if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
     echo "Installing APK..."
     adb install src/apps/app.apk
     echo "Emulator setup complete"
   script:
-     # Логирование версий и состояния компонентов
      java -version
      node -v
      npm -v
