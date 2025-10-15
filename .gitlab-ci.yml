@@ -25,10 +25,10 @@ run_tests:
       - .android/
       - node_modules/
   before_script: |
+    cd appium-js-tests
     apt-get update && apt-get install -y curl wget unzip openjdk-17-jdk
     export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
     export PATH=$JAVA_HOME/bin:$PATH
-    
     # Download and install Android SDK command-line tools
     echo "Installing Android SDK command-line tools..."
     mkdir -p /opt/android-sdk/cmdline-tools
@@ -39,7 +39,6 @@ run_tests:
     export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
     yes | sdkmanager --licenses
     sdkmanager "system-images;android-34;google_apis;x86_64" "platform-tools" "emulator"
-    
     # Download APK
     echo "Downloading APK..."
     mkdir -p src/apps
@@ -47,7 +46,6 @@ run_tests:
     SIZE=$(stat -c %s src/apps/app.apk 2>/dev/null || ls -l src/apps/app.apk | awk '{print $5}')
     echo "Size: ${SIZE} bytes"
     if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
-    
     # Setup Node.js
     curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
     export NVM_DIR="$HOME/.nvm"
@@ -55,7 +53,6 @@ run_tests:
     nvm install $NODE_VERSION
     nvm use $NODE_VERSION
     npm install
-    
     # Create and start emulator
     echo "Starting Android emulator..."
     avdmanager create avd -n test -k "system-images;android-34;google_apis;x86_64" --device "pixel_7"
@@ -75,6 +72,7 @@ run_tests:
     adb install src/apps/app.apk
     echo "Emulator setup complete"
   script:
+    - cd appium-js-tests
     - export NVM_DIR="$HOME/.nvm"
     - if [ -s "$NVM_DIR/nvm.sh" ]; then source "$NVM_DIR/nvm.sh"; fi
     - nvm use $NODE_VERSION
