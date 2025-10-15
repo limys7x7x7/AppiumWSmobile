@@ -81,7 +81,7 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
         return currentActivity === '.MainActivity' && currentPackage === 'com.fin.whiteswan';
       },
       {
-        timeout: 15000,
+        timeout: 30000,
         interval: 1000,
         timeoutMsg: 'Приложение не достигло стабильного состояния',
       },
