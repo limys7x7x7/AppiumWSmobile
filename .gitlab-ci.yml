@@ -2,7 +2,7 @@
 variables:
   APK_URL: "https://github.com/capysta2016/AppiumWSmobile/releases/download/V1.0.0/build-1759958172031.apk"
   APK_PATH: "src/apps/app.apk"
-  NODE_VERSION: "16"
+  NODE_VERSION: "18"
   APP_PACKAGE: "com.fin.whiteswan"
   APP_ACTIVITY: "com.fin.whiteswan.MainActivity"
   APPIUM_HOST: "127.0.0.1"
@@ -70,6 +70,17 @@ run_tests:
     npm --version
     echo "Installing test dependencies..."
     npm install --omit=optional --no-audit --no-fund --no-package-lock
+    echo "Installing Android SDK command-line tools..."
+    apt-get install -y openjdk-8-jdk wget unzip
+    export JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
+    wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline.zip
+    unzip -q /tmp/cmdline.zip -d /tmp/
+    mkdir -p /opt/android-sdk/cmdline-tools
+    mv /tmp/cmdline-tools /opt/android-sdk/cmdline-tools/latest
+    export ANDROID_HOME=/opt/android-sdk
+    export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
+    yes | sdkmanager --licenses
+    sdkmanager "system-images;android-30;google_apis;x86_64" "platform-tools"
     echo "Starting Android emulator..."
     avdmanager create avd -n test -k "system-images;android-30;google_apis;x86_64" --device "pixel"
     emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 2048 &
