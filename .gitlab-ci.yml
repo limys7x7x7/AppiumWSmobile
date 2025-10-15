@@ -25,7 +25,7 @@ run_tests:
       - node_modules/
   before_script: |
     echo "Check emulator component in SDK:" && sdkmanager --list | grep emulator || echo "Emulator component not found in SDK!"
-    apt-get update && apt-get install -y kmod cpu-checker
+    apt-get update && apt-get install -y kmod cpu-checker procps
     echo "Checking /dev/kvm permissions:" && ls -l /dev/kvm || echo "/dev/kvm not found"
     echo "Checking KVM availability with kvm-ok:" && kvm-ok || echo "kvm-ok failed"
     apt-get update && apt-get install -y curl wget unzip openjdk-17-jdk
