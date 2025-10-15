@@ -18,19 +18,15 @@ run_tests:
   stage: test
   tags:
     - android
-  image: us-docker.pkg.dev/android-emulator-268719/images/30-google-x64:30.1.2
+  image: ubuntu:22.04
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
       - .android/
       - node_modules/
   before_script: |
-    # Update apt and install dependencies
-    sed -i 's/deb.debian.org/archive.debian.org/g' /etc/apt/sources.list
-    sed -i 's/security.debian.org/archive.debian.org/g' /etc/apt/sources.list
-    sed -i '/stretch-updates/d' /etc/apt/sources.list
-    apt-get update && apt-get install -y curl wget unzip openjdk-8-jdk
-    export JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
+    apt-get update && apt-get install -y curl wget unzip openjdk-17-jdk
+    export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
     export PATH=$JAVA_HOME/bin:$PATH
     
     # Download and install Android SDK command-line tools
@@ -79,6 +75,9 @@ run_tests:
     adb install src/apps/app.apk
     echo "Emulator setup complete"
   script:
+    - export NVM_DIR="$HOME/.nvm"
+    - [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+    - nvm use $NODE_VERSION
     - npx appium --address 127.0.0.1 --port 4723 &
     - sleep 5
     - npm test
