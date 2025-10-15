@@ -30,7 +30,9 @@ run_tests:
     - name: mailhog/mailhog:latest
       alias: mailhog
   before_script: |
-    apt-get update && apt-get install -y curl netcat npm
+    sed -i 's/deb.debian.org/archive.debian.org/g' /etc/apt/sources.list
+    sed -i 's/security.debian.org/archive.debian.org/g' /etc/apt/sources.list
+    apt-get update && apt-get install -y curl netcat-openbsd npm
     echo "Downloading APK..."
     mkdir -p src/apps
     curl -f -L -o src/apps/app.apk "$APK_URL"
@@ -39,7 +41,7 @@ run_tests:
     if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
     echo "Testing Mailhog connectivity..."
     for i in $(seq 1 30); do
-      if nc -z mailhog 8025; then
+      if curl -f http://mailhog:8025/api/v1/messages > /dev/null 2>&1; then
         echo "✅ Mailhog service is accessible at mailhog:8025"
         break
       else
