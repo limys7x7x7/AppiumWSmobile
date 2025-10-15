@@ -54,7 +54,8 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install npm dependencies
-RUN npm install && \
+RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && \
+    npm install && \
     npm install typescript --save-dev && \
     npm install appium-uiautomator2-driver@5.0.5 --save-dev
 
