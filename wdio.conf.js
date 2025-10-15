@@ -110,12 +110,22 @@ export const config = {
   logLevel: process.env.LOG_LEVEL || 'info',
   framework: 'mocha',
   services: useExternalAppium ? [] : [
-    createAppiumService({
-      port: resolvedAppiumPort,
-      basePath: internalBasePath,
-      // 🔍 DEBUG: Убираем logPath чтобы логи шли в console для диагностики
-      // logPath: PATHS.appiumLogs,
-    }),
+    [
+      'appium',
+      {
+        command: process.cwd() + (process.platform === 'win32' ? '\\node_modules\\.bin\\appium.cmd' : '/node_modules/.bin/appium'),
+        args: {
+          relaxedSecurity: true,
+          allowInsecure: ['chromedriver_autodownload'],
+          basePath: '/',
+          port: resolvedAppiumPort,
+          driver: ['./node_modules/appium-uiautomator2-driver'],
+          logLevel: 'debug',
+          logTimestamp: true,
+          debugLogSpacing: true
+        }
+      }
+    ]
   ],
   reporters: createReporters({
     outputDir: PATHS.allureResults,
