@@ -55,6 +55,7 @@ run_tests:
     npm install typescript --save-dev
     npm install appium-uiautomator2-driver@5.0.5 --save-dev
     npm audit fix || true
+    export NODE_PATH=$(pwd)/node_modules
     echo "--- DIAGNOSTICS BEFORE TESTS ---"
     echo "PWD: $(pwd)"
     echo "Appium path: $(which appium)"
