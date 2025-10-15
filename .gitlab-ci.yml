@@ -86,7 +86,7 @@ run_tests:
   artifacts:
     when: always
     paths:
-      - allure-results/
-      - emulator.log
-      - appium.log
+      - appium-js-tests/allure-results/
+      - appium-js-tests/emulator.log
+      - appium-js-tests/appium.log
     expire_in: 1 week
