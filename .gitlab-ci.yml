@@ -29,53 +29,71 @@ run_tests:
   services:
     - name: mailhog/mailhog:latest
       alias: mailhog
-  before_script:
-    - apt-get update && apt-get install -y curl netcat npm
-    - echo "Downloading APK..."
-    - mkdir -p src/apps
-    - curl -f -L -o src/apps/app.apk "$APK_URL"
-    - SIZE=$(stat -c %s src/apps/app.apk 2>/dev/null || ls -l src/apps/app.apk | awk '{print $5}')
-    - echo "Size colon ${SIZE} bytes"
-    - if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
-    - echo "Testing Mailhog connectivity..."
-    - for i in $(seq 1 30); do if nc -z mailhog 8025; then echo "✅ Mailhog service is accessible at mailhog:8025"; break; else echo "Waiting for Mailhog... attempt $i/30"; if [ $i -eq 30 ]; then echo "❌ Mailhog service not accessible after 30 attempts"; exit 1; fi; sleep 2; fi; done
-    - MAILHOG_IP=$(getent hosts mailhog | awk '{print $1}')
-    - if [ -z "$MAILHOG_IP" ]; then
-        echo "❌ Could not resolve mailhog IP"
-        exit 1
+  before_script: |
+    apt-get update && apt-get install -y curl netcat npm
+    echo "Downloading APK..."
+    mkdir -p src/apps
+    curl -f -L -o src/apps/app.apk "$APK_URL"
+    SIZE=$(stat -c %s src/apps/app.apk 2>/dev/null || ls -l src/apps/app.apk | awk '{print $5}')
+    echo "Size colon ${SIZE} bytes"
+    if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
+    echo "Testing Mailhog connectivity..."
+    for i in $(seq 1 30); do
+      if nc -z mailhog 8025; then
+        echo "✅ Mailhog service is accessible at mailhog:8025"
+        break
+      else
+        echo "Waiting for Mailhog... attempt $i/30"
+        if [ $i -eq 30 ]; then
+          echo "❌ Mailhog service not accessible after 30 attempts"
+          exit 1
+        fi
+        sleep 2
       fi
-    - echo "Resolved Mailhog IP: $MAILHOG_IP"
-    - export MAILHOG_BASE_URL="http://$MAILHOG_IP:8025"
-    - echo "Testing Mailhog API endpoint..."
-    - curl -f "$MAILHOG_BASE_URL/api/v1/messages" || echo "⚠️ Mailhog API check failed"
-    - echo "Setting up Node.js..."
-    - curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
-    - export NVM_DIR="$HOME/.nvm"
-    - '[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"'
-    - nvm install $NODE_VERSION || nvm use --delete-prefix v$NODE_VERSION
-    - nvm alias default $NODE_VERSION
-    - node --version
-    - npm --version
-    - echo "Installing test dependencies..."
-    - npm install --omit=optional --no-audit --no-fund --no-package-lock
-    - echo "Starting Android emulator..."
-    - avdmanager create avd -n test -k "system-images;android-30;google_apis;x86_64" --device "pixel"
-    - emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 2048 &
-    - adb wait-for-device
-    - for i in $(seq 1 30); do boot_status=$(adb shell getprop sys.boot_completed 2>/dev/null || echo ""); if [ "$boot_status" = "1" ]; then echo "✅ System fully booted!"; break; else echo "Boot status: $boot_status - waiting... (attempt $i/30)"; sleep 10; fi; done
-    - echo "APK path verification"
-    - ls -la src/apps/app.apk
-    - adb install src/apps/app.apk
-    - echo "Environment verification:"
-    - echo "NODE_VERSION: $(node --version)"
-    - echo "APPIUM_HOST: $APPIUM_HOST:$APPIUM_PORT"
-    - echo "APK_PATH: $APK_PATH"
-    - echo "WDIO_APPIUM_SERVICE: $WDIO_APPIUM_SERVICE"
-    - echo "MAILHOG_BASE_URL: $MAILHOG_BASE_URL"
-    - echo "Testing Mailhog connectivity from container..."
-    - curl -f "$MAILHOG_BASE_URL/api/v1/messages" || echo "⚠️ Mailhog not reachable from container"
-    - echo "Running pretest cleanup..."
-    - npm run pretest
+    done
+    MAILHOG_IP=$(getent hosts mailhog | awk '{print $1}')
+    if [ -z "$MAILHOG_IP" ]; then echo "❌ Could not resolve mailhog IP"; exit 1; fi
+    echo "Resolved Mailhog IP: $MAILHOG_IP"
+    export MAILHOG_BASE_URL="http://$MAILHOG_IP:8025"
+    echo "Testing Mailhog API endpoint..."
+    curl -f "$MAILHOG_BASE_URL/api/v1/messages" || echo "⚠️ Mailhog API check failed"
+    echo "Setting up Node.js..."
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
+    export NVM_DIR="$HOME/.nvm"
+    [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+    nvm install $NODE_VERSION || nvm use --delete-prefix v$NODE_VERSION
+    nvm alias default $NODE_VERSION
+    node --version
+    npm --version
+    echo "Installing test dependencies..."
+    npm install --omit=optional --no-audit --no-fund --no-package-lock
+    echo "Starting Android emulator..."
+    avdmanager create avd -n test -k "system-images;android-30;google_apis;x86_64" --device "pixel"
+    emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 2048 &
+    adb wait-for-device
+    for i in $(seq 1 30); do
+      boot_status=$(adb shell getprop sys.boot_completed 2>/dev/null || echo "")
+      if [ "$boot_status" = "1" ]; then
+        echo "✅ System fully booted!"
+        break
+      else
+        echo "Boot status: $boot_status - waiting... (attempt $i/30)"
+        sleep 10
+      fi
+    done
+    echo "APK path verification"
+    ls -la src/apps/app.apk
+    adb install src/apps/app.apk
+    echo "Environment verification:"
+    echo "NODE_VERSION: $(node --version)"
+    echo "APPIUM_HOST: $APPIUM_HOST:$APPIUM_PORT"
+    echo "APK_PATH: $APK_PATH"
+    echo "WDIO_APPIUM_SERVICE: $WDIO_APPIUM_SERVICE"
+    echo "MAILHOG_BASE_URL: $MAILHOG_BASE_URL"
+    echo "Testing Mailhog connectivity from container..."
+    curl -f "$MAILHOG_BASE_URL/api/v1/messages" || echo "⚠️ Mailhog not reachable from container"
+    echo "Running pretest cleanup..."
+    npm run pretest
   script:
     - echo "Starting Appium server..."
     - npx appium --address $APPIUM_HOST --port $APPIUM_PORT &
