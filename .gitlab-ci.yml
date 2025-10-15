@@ -25,6 +25,8 @@ run_tests:
       - .android/
       - node_modules/
   before_script: |
+    echo "Checking /dev/kvm permissions:" && ls -l /dev/kvm || echo "/dev/kvm not found"
+    echo "Checking KVM availability with kvm-ok:" && kvm-ok || echo "kvm-ok failed"
     apt-get update && apt-get install -y curl wget unzip openjdk-17-jdk
     export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
     export PATH=$JAVA_HOME/bin:$PATH
