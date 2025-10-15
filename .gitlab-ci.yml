@@ -54,8 +54,14 @@ run_tests:
     npm install
     npm install typescript --save-dev
     npm install appium-uiautomator2-driver@5.0.5 --save-dev
-    npx appium driver list --installed
     npm audit fix || true
+    echo "--- DIAGNOSTICS BEFORE TESTS ---"
+    echo "PWD: $(pwd)"
+    echo "Appium path: $(which appium)"
+    echo "Node path: $NODE_PATH"
+    ls -l node_modules/.bin/appium || echo "No local appium binary"
+    npx appium driver list --installed
+    ls -la node_modules/appium-uiautomator2-driver || echo "No uiautomator2 driver folder"
     echo "KVM modules loaded:" && lsmod | grep kvm || echo "No kvm module"
     echo "CPU virtualization flags:" && egrep -c '(vmx|svm)' /proc/cpuinfo
     # Create and start emulator
