@@ -23,6 +23,8 @@ run_tests:
     paths:
       - .android/
       - node_modules/
+      - .appium-home/
+      - .android/avd/
   before_script: |
     cd $CI_PROJECT_DIR
     echo "Check emulator component in SDK:" && sdkmanager --list | grep emulator || echo "Emulator component not found in SDK!"
@@ -34,11 +36,11 @@ run_tests:
     export PATH=$JAVA_HOME/bin:$PATH
     # Download and install Android SDK command-line tools
     echo "Installing Android SDK command-line tools..."
-    mkdir -p /opt/android-sdk/cmdline-tools
+    mkdir -p .android/cmdline-tools
     wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline.zip
     unzip -q /tmp/cmdline.zip -d /tmp/
-    mv /tmp/cmdline-tools /opt/android-sdk/cmdline-tools/latest
-    export ANDROID_HOME=/opt/android-sdk
+    mv /tmp/cmdline-tools .android/cmdline-tools/latest
+    export ANDROID_HOME=$(pwd)/.android
     export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
     which sdkmanager || (echo "sdkmanager not found in PATH!" && exit 1)
     yes | sdkmanager --licenses > /dev/null 2>&1 || true
@@ -68,15 +70,16 @@ run_tests:
     ls -la node_modules/appium-uiautomator2-driver/ || echo "No uiautomator2 driver folder"
     echo "KVM modules loaded:" && lsmod | grep kvm || echo "No kvm module"
     echo "CPU virtualization flags:" && egrep -c '(vmx|svm)' /proc/cpuinfo
+    export ANDROID_AVD_HOME=$(pwd)/.android/avd
     # Create and start emulator
     echo "Starting Android emulator..."
-    avdmanager create avd -n test -k "system-images;android-31;google_apis;x86_64" --device "pixel_7"
-    emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 4096 -gpu swiftshader_indirect -wipe-data -verbose -no-snapshot-save -accel auto -no-snapshot > emulator.log 2>&1 &
-    sleep 5
+    if [ ! -d ".android/avd/test.avd" ]; then
+      avdmanager create avd -n test -k "system-images;android-31;google_apis;x86_64" --device "pixel_7"
+    fi
+    emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 4096 -gpu swiftshader_indirect -wipe-data -verbose -accel auto > emulator.log 2>&1 &
     echo "emulator.log file info:" && ls -l emulator.log
     echo "emulator.log content (first 40 lines):" && head -40 emulator.log || echo "No emulator.log content"
     echo "Checking KVM status in emulator.log..."
-    sleep 5
     grep -i kvm emulator.log || echo "KVM status not found in emulator.log"
     adb wait-for-device
     for i in $(seq 1 30); do
@@ -87,7 +90,7 @@ run_tests:
         break
       else
         echo "Boot status: $boot_status, bootanim: $anim_status - waiting... (attempt $i/30)"
-        sleep 10
+        sleep 5
       fi
       if [ $i -eq 30 ]; then
         echo "Emulator did not boot in time"
