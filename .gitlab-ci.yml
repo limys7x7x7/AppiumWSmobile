@@ -36,7 +36,7 @@ run_tests:
     mv /tmp/cmdline-tools /opt/android-sdk/cmdline-tools/latest
     export ANDROID_HOME=/opt/android-sdk
     export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-    yes | sdkmanager --licenses || true
+    yes | sdkmanager --licenses > /dev/null 2>&1 || true
     sdkmanager "system-images;android-34;google_apis;x86_64" "platform-tools" "emulator"
     # Download APK
     echo "Downloading APK..."
@@ -59,12 +59,17 @@ run_tests:
     adb wait-for-device
     for i in $(seq 1 30); do
       boot_status=$(adb shell getprop sys.boot_completed 2>/dev/null || echo "")
-      if [ "$boot_status" = "1" ]; then
+      anim_status=$(adb shell getprop init.svc.bootanim 2>/dev/null || echo "")
+      if [ "$boot_status" = "1" ] || [ "$anim_status" = "stopped" ]; then
         echo "✅ System fully booted!"
         break
       else
-        echo "Boot status: $boot_status - waiting... (attempt $i/30)"
+        echo "Boot status: $boot_status, bootanim: $anim_status - waiting... (attempt $i/30)"
         sleep 10
+      fi
+      if [ $i -eq 30 ]; then
+        echo "❌ Emulator did not boot in time"
+        exit 1
       fi
     done
     echo "Installing APK..."
