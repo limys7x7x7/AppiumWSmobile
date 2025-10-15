@@ -22,7 +22,8 @@ build_image:
   script:
     - docker build -t test-image:latest .
   only:
-    - mainrun_tests:
+    - "main"
+run_tests:
   stage: test
   tags:
     - android
