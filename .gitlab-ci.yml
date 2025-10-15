@@ -4,6 +4,7 @@ variables:
   APK_PATH: "src/apps/app.apk"
   APP_PACKAGE: "com.fin.whiteswan"
   APP_ACTIVITY: "com.fin.whiteswan.MainActivity"
+  NODE_VERSION: "20"
 
 stages:
   - test
@@ -17,32 +18,52 @@ run_tests:
   stage: test
   tags:
     - android
-  image: us-docker.pkg.dev/android-emulator-268719/images/30-google-x64:30.1.2
+  image: us-docker.pkg.dev/android-emulator-268719/images/34-google-x64:34.1.18
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+      - .android/
+      - node_modules/
   before_script: |
+    # Update apt and install dependencies
     sed -i 's/deb.debian.org/archive.debian.org/g' /etc/apt/sources.list
     sed -i 's/security.debian.org/archive.debian.org/g' /etc/apt/sources.list
     sed -i '/stretch-updates/d' /etc/apt/sources.list
-    mkdir -p /usr/share/man/man1
-    apt-get update && apt-get install -y curl wget unzip openjdk-8-jdk
-    echo "Downloading APK..."
-    mkdir -p src/apps
-    curl -f -L -o src/apps/app.apk "$APK_URL"
-    SIZE=$(stat -c %s src/apps/app.apk 2>/dev/null || ls -l src/apps/app.apk | awk '{print $5}')
-    echo "Size colon ${SIZE} bytes"
-    if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
+    apt-get update && apt-get install -y curl wget unzip openjdk-17-jdk
+    export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+    export PATH=$JAVA_HOME/bin:$PATH
+    
+    # Download and install Android SDK command-line tools
     echo "Installing Android SDK command-line tools..."
-    export JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
-    wget -q https://dl.google.com/android/repository/commandlinetools-linux-6609375_latest.zip -O /tmp/cmdline.zip
-    unzip -q /tmp/cmdline.zip -d /tmp/
     mkdir -p /opt/android-sdk/cmdline-tools
+    wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline.zip
+    unzip -q /tmp/cmdline.zip -d /tmp/
     mv /tmp/cmdline-tools /opt/android-sdk/cmdline-tools/latest
     export ANDROID_HOME=/opt/android-sdk
     export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
     yes | sdkmanager --licenses
-    sdkmanager "system-images;android-30;google_apis;x86_64" "platform-tools"
+    sdkmanager "system-images;android-34;google_apis;x86_64" "platform-tools" "emulator"
+    
+    # Download APK
+    echo "Downloading APK..."
+    mkdir -p src/apps
+    curl -f -L -o src/apps/app.apk "$APK_URL"
+    SIZE=$(stat -c %s src/apps/app.apk 2>/dev/null || ls -l src/apps/app.apk | awk '{print $5}')
+    echo "Size: ${SIZE} bytes"
+    if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
+    
+    # Setup Node.js
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
+    export NVM_DIR="$HOME/.nvm"
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+    nvm install $NODE_VERSION
+    nvm use $NODE_VERSION
+    npm install
+    
+    # Create and start emulator
     echo "Starting Android emulator..."
-    avdmanager create avd -n test -k "system-images;android-30;google_apis;x86_64" --device "pixel"
-    emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 2048 &
+    avdmanager create avd -n test -k "system-images;android-34;google_apis;x86_64" --device "pixel_7"
+    emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 2048 -gpu swiftshader_indirect &
     adb wait-for-device
     for i in $(seq 1 30); do
       boot_status=$(adb shell getprop sys.boot_completed 2>/dev/null || echo "")
@@ -58,7 +79,9 @@ run_tests:
     adb install src/apps/app.apk
     echo "Emulator setup complete"
   script:
-    - echo "Emulator and APK installation completed successfully"
+    - npx appium --address 127.0.0.1 --port 4723 &
+    - sleep 5
+    - npm test
   artifacts:
     when: always
     paths:
