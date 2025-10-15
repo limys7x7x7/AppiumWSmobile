@@ -52,6 +52,7 @@ run_tests:
     nvm install $NODE_VERSION
     nvm use $NODE_VERSION
     npm install
+    npm install typescript --save-dev
     npx appium driver install appium-uiautomator2-driver@5.0.5 --source=local || npx appium driver update appium-uiautomator2-driver@5.0.5 || true
     npx appium driver list --installed
     npm audit fix || true
