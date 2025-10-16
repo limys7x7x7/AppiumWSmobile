@@ -82,27 +82,51 @@ class LoginPage extends BasePage {
       } catch {}
     }
     if (buttonElement) {
+      // Сначала делаем свайпы пока кнопка не станет clickable
       await this.performOnboardingSwipesUntilEnabled(buttonElement);
+      
+      // Увеличенный timeout для CI
+      const clickableTimeout = process.env.CI ? 20000 : 10000;
+      console.log(`[LoginPage] Ждём пока кнопка станет clickable (timeout: ${clickableTimeout}ms)...`);
+      
       try {
         await browser.waitUntil(
           async () => {
-            const enabled = await buttonElement.isEnabled();
-            if (!enabled) console.log('[LoginPage] Кнопка еще не активна...');
-            return enabled;
+            const clickableAttr = await buttonElement.getAttribute('clickable');
+            const clickable = clickableAttr === 'true';
+            if (!clickable) console.log('[LoginPage] Кнопка еще не кликабельна, ждём...');
+            return clickable;
           },
           {
-            timeout: 10000,
+            timeout: clickableTimeout,
             interval: 500,
-            timeoutMsg: 'Кнопка "Начать" не стала активной за 10 секунд после свайпов',
+            timeoutMsg: `Кнопка "Начать" не стала clickable за ${clickableTimeout}ms после свайпов`,
           },
         );
+        console.log('[LoginPage] Кнопка стала clickable, кликаем...');
         await buttonElement.click();
       } catch (timeoutError) {
+        console.warn('[LoginPage] Timeout при ожидании clickable, пробуем клик по координатам...');
         const location = await buttonElement.getLocation();
         const size = await buttonElement.getSize();
         const x = location.x + size.width / 2;
         const y = location.y + size.height / 2;
-        await browser.touchAction([{ action: 'tap', x, y }]);
+        console.log(`[LoginPage] Координаты клика: x=${x}, y=${y}`);
+        // Используем performActions вместо устаревшего touchAction
+        await browser.performActions([
+          {
+            type: 'pointer',
+            id: 'finger1',
+            parameters: { pointerType: 'touch' },
+            actions: [
+              { type: 'pointerMove', duration: 0, x, y },
+              { type: 'pointerDown', button: 0 },
+              { type: 'pause', duration: 100 },
+              { type: 'pointerUp', button: 0 },
+            ],
+          },
+        ]);
+        await browser.releaseActions();
       }
     } else {
       throw new Error('Кнопка "Начать" не найдена');
@@ -124,10 +148,23 @@ class LoginPage extends BasePage {
       const startX = Math.round(width * 0.8);
       const endX = Math.round(width * 0.2);
       const centerY = Math.round(height * 0.5);
-      const maxSwipes = 5;
+      const maxSwipes = 10; // Увеличено для CI
+      const pauseBetweenSwipes = process.env.CI ? 1500 : 800; // Больше времени в CI
+      
+      console.log(`[LoginPage] Начинаем свайпы онбординга (макс: ${maxSwipes}, пауза: ${pauseBetweenSwipes}ms)`);
+      
       for (let i = 1; i <= maxSwipes; i++) {
-        const isEnabled = await buttonElement.isEnabled();
-        if (isEnabled) break;
+        // Проверяем clickable через getAttribute (isClickable() не работает на Android/RN!)
+        const clickableAttr = await buttonElement.getAttribute('clickable');
+        const isClickable = clickableAttr === 'true';
+        console.log(`[LoginPage] Свайп ${i}/${maxSwipes}: кнопка clickable=${isClickable}`);
+        
+        if (isClickable) {
+          console.log('[LoginPage] Кнопка стала кликабельной, прекращаем свайпы');
+          break;
+        }
+        
+        // Делаем свайп
         await browser.performActions([
           {
             type: 'pointer',
@@ -143,8 +180,21 @@ class LoginPage extends BasePage {
           },
         ]);
         await browser.releaseActions();
-        await browser.pause(800);
+        
+        // Пауза для отрисовки следующего слайда
+        await browser.pause(pauseBetweenSwipes);
       }
+      
+      // Дополнительная пауза для стабилизации после последнего свайпа
+      const stabilizationPause = process.env.CI ? 2000 : 1000;
+      console.log(`[LoginPage] Стабилизация после свайпов: ${stabilizationPause}ms`);
+      await browser.pause(stabilizationPause);
+      
+      // Финальная проверка
+      const finalClickableAttr = await buttonElement.getAttribute('clickable');
+      const finalClickable = finalClickableAttr === 'true';
+      console.log(`[LoginPage] Финальное состояние кнопки: clickable=${finalClickable}`);
+      
     } catch (error) {
       console.warn('[LoginPage] Ошибка при выполнении свайпов онбординга:', error);
     }
