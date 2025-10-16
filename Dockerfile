@@ -71,8 +71,10 @@ RUN mkdir -p $APPIUM_HOME
 # Install Appium driver
 RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && npx appium driver install uiautomator2 || true
 
-# Set Node path for Appium
+
+# Добавить node_modules/.bin в PATH для npm-скриптов
 ENV NODE_PATH=/app/node_modules
+ENV PATH=/app/node_modules/.bin:$PATH
 
 # Default command (will be overridden in CI)
 CMD ["echo", "Docker image ready"]
