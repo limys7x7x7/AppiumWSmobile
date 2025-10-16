@@ -55,15 +55,12 @@ ENV PATH=$NVM_DIR/versions/node/v20.*/bin:$PATH
 # Set working directory
 WORKDIR /app
 
-# Copy package files
-COPY package*.json ./
 
-# Install npm dependencies
-RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && \
-    npm install && \
-    npm install typescript --save-dev && \
-    npm install appium-uiautomator2-driver@5.0.5 --save-dev
-RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && npm install rimraf --save-dev
+# Копировать весь проект сразу
+COPY . .
+
+# Установить все зависимости (dev и prod)
+RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && npm install
 
 # Set Appium home
 ENV APPIUM_HOME=/app/.appium-home
@@ -74,9 +71,6 @@ RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.
 
 # Set Node path for Appium
 ENV NODE_PATH=/app/node_modules
-
-# Copy the rest of the project
-COPY . .
 
 # Default command (will be overridden in CI)
 CMD ["echo", "Docker image ready"]
