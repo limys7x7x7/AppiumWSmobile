@@ -179,9 +179,6 @@ pages:
     
     # Сгенерировать отчёт из allure-results
     - allure generate allure-results --clean -o public
-    
-    # Добавить index redirect для удобства
-    - echo '<meta http-equiv="refresh" content="0; url=./index.html" />' > public/index.html
   artifacts:
     paths:
       - public
