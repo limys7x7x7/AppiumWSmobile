@@ -56,9 +56,8 @@ ENV PATH=$NVM_DIR/versions/node/v$NODE_VERSION.*/bin:$PATH
 # Копировать весь проект сразу
 COPY . .
 
-# Установить все зависимости, включая devDependencies, typescript, appium-uiautomator2-driver
 RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && \
-    npm install --include=dev && \
+    npm install && \
     npm install typescript --save-dev && \
     npm install appium-uiautomator2-driver@5.0.5 --save-dev && \
     npm audit fix || true
