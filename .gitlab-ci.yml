@@ -20,16 +20,16 @@ build_image:
   tags:
     - android
   script:
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-    - docker build -t $CI_REGISTRY_IMAGE:latest .
-    - docker push $CI_REGISTRY_IMAGE:latest
+    - echo $DOCKERHUB_PASSWORD | docker login -u $DOCKERHUB_USERNAME --password-stdin
+    - docker build -t andreydocker777/whiteswan-mobile-test:latest .
+    - docker push andreydocker777/whiteswan-mobile-test:latest
   only:
     - "main"
 run_tests:
   stage: test
   tags:
     - android
-  image: $CI_REGISTRY_IMAGE:latest
+  image: andreydocker777/whiteswan-mobile-test:latest
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
