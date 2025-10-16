@@ -113,6 +113,14 @@ run_tests:
     SIZE=$(stat -c %s src/apps/app.apk 2>/dev/null || ls -l src/apps/app.apk | awk '{print $5}')
     echo "Size: ${SIZE} bytes"
     if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
+    
+    # Start logcat capture in background for React Native debugging
+    echo "Starting logcat capture..."
+    adb logcat -c  # Clear existing logs
+    adb logcat -v time ReactNative:V ReactNativeJS:V chromium:V *:E > react_native.log 2>&1 &
+    LOGCAT_PID=$!
+    echo "Logcat running with PID: $LOGCAT_PID"
+    
     echo "Emulator setup complete"
     
     # Install project dependencies
@@ -129,6 +137,13 @@ run_tests:
     npm run test:ci
 
   after_script:
+    # Output React Native logs for debugging
+    - echo "=== React Native Logcat (last 200 lines) ==="
+    - tail -n 200 react_native.log || echo "No React Native logs found"
+    
+    # Kill logcat process
+    - kill $LOGCAT_PID 2>/dev/null || true
+    
     # Kill emulator gracefully
     - adb -s emulator-5554 emu kill || true
     - killall -9 emulator || true
@@ -138,6 +153,8 @@ run_tests:
     when: always
     paths:
       - allure-results/
+      - react_native.log
+      - emulator.log
       - allure-report/
       - emulator.log
     expire_in: 1 week
