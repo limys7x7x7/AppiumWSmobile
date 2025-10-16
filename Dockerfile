@@ -43,6 +43,11 @@ RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | b
     nvm use 20 && \
     nvm alias default 20
 
+# Make node, npm, npx globally available
+RUN ln -s /root/.nvm/versions/node/v20.*/bin/node /usr/local/bin/node && \
+    ln -s /root/.nvm/versions/node/v20.*/bin/npm /usr/local/bin/npm && \
+    ln -s /root/.nvm/versions/node/v20.*/bin/npx /usr/local/bin/npx
+
 # Set Node path
 ENV NVM_DIR=/root/.nvm
 ENV PATH=$NVM_DIR/versions/node/v20.*/bin:$PATH
