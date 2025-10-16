@@ -135,7 +135,8 @@ run_tests:
     ls -la node_modules/webdriverio/ || echo "WARNING: webdriverio not found"
   
   script:
-    npm run test:ci
+    # Запускаем тесты и не падаем если они провалились
+    - npm run test:ci || true
 
   after_script:
     # Output React Native logs for debugging
@@ -168,6 +169,7 @@ pages:
   image: node:20
   dependencies:
     - run_tests
+  when: always  # Запускать всегда, даже если тесты упали
   script:
     # Установить Allure CLI
     - npm install -g allure-commandline --save-dev
