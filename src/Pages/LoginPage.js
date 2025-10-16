@@ -181,16 +181,17 @@ class LoginPage extends BasePage {
   }
   async dismissFullscreenPopup() {
     try {
-      console.log('[LoginPage] Проверяем наличие системного попапа "Viewing full screen"...');
-      // Простой способ - нажать Enter, часто закрывает системные попапы
-      await browser.pressKeyCode(66); // 66 = Enter/OK
-      await browser.pause(500);
-      console.log('[LoginPage] Нажали Enter для закрытия возможного системного попапа');
+      console.log('[LoginPage] Проверяем наличие попапа "Viewing full screen"...');
+      const gotItButton = await $('~Got it');
+      await gotItButton.waitForDisplayed({ timeout: 3000 });
+      await gotItButton.click();
+      await browser.pause(1000);
+      console.log('[LoginPage] Попап "Got it" закрыт');
       return true;
     } catch (error) {
-      console.log('[LoginPage] Не удалось нажать Enter:', error.message);
+      console.log('[LoginPage] Попап "Got it" не найден или уже закрыт');
+      return false;
     }
-    return false;
   }
   async findStartButton(timeout = 5000) {
     const candidates = [
