@@ -1,4 +1,5 @@
-# Dockerfile for Appium Android CI
+
+# Dockerfile for Appium Android CI (локальные пути, как в рабочем before_script)
 FROM ubuntu:22.04
 
 # Install basic dependencies
@@ -12,19 +13,18 @@ RUN apt-get update && apt-get install -y \
     procps \
     && rm -rf /var/lib/apt/lists/*
 
-# Set JAVA_HOME
-ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
-ENV PATH=$JAVA_HOME/bin:$PATH
+# Set working directory
+WORKDIR /app
 
-# Install Android SDK
-RUN mkdir -p /opt/android-sdk/cmdline-tools && \
+# Install Android SDK to локальный путь
+RUN mkdir -p /app/.android/cmdline-tools && \
     wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline.zip && \
     unzip -q /tmp/cmdline.zip -d /tmp/ && \
-    mv /tmp/cmdline-tools /opt/android-sdk/cmdline-tools/latest && \
+    mv /tmp/cmdline-tools /app/.android/cmdline-tools/latest && \
     rm /tmp/cmdline.zip
 
-ENV ANDROID_HOME=/opt/android-sdk
-ENV PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
+ENV ANDROID_HOME=/app/.android
+ENV PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator
 
 # Accept SDK licenses
 RUN yes | sdkmanager --licenses > /dev/null 2>&1 || true
@@ -32,51 +32,43 @@ RUN yes | sdkmanager --licenses > /dev/null 2>&1 || true
 # Install Android API 31 system image and tools
 RUN sdkmanager "system-images;android-31;google_apis;x86_64" "platform-tools" "emulator"
 
-# Set emulator path
-ENV PATH=$PATH:$ANDROID_HOME/emulator
+# Check emulator binary
+RUN ls -l /app/.android/emulator/emulator || echo "Emulator binary not found!"
 
-# Install Node.js
+# Install Node.js (через переменную NODE_VERSION)
+ARG NODE_VERSION=20
 RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash && \
     export NVM_DIR="$HOME/.nvm" && \
     [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && \
-    nvm install 20 && \
-    nvm use 20 && \
-    nvm alias default 20
+    nvm install $NODE_VERSION && \
+    nvm use $NODE_VERSION && \
+    nvm alias default $NODE_VERSION
 
 # Make node, npm, npx globally available
-RUN ln -s /root/.nvm/versions/node/v20.*/bin/node /usr/local/bin/node && \
-    ln -s /root/.nvm/versions/node/v20.*/bin/npm /usr/local/bin/npm && \
-    ln -s /root/.nvm/versions/node/v20.*/bin/npx /usr/local/bin/npx
+RUN ln -s /root/.nvm/versions/node/v$NODE_VERSION.*/bin/node /usr/local/bin/node && \
+    ln -s /root/.nvm/versions/node/v$NODE_VERSION.*/bin/npm /usr/local/bin/npm && \
+    ln -s /root/.nvm/versions/node/v$NODE_VERSION.*/bin/npx /usr/local/bin/npx
 
 # Set Node path
 ENV NVM_DIR=/root/.nvm
-ENV PATH=$NVM_DIR/versions/node/v20.*/bin:$PATH
-
-# Set working directory
-WORKDIR /app
-
+ENV PATH=$NVM_DIR/versions/node/v$NODE_VERSION.*/bin:$PATH
 
 # Копировать весь проект сразу
 COPY . .
 
-
-
-# Установить все зависимости, включая devDependencies, и повторить шаги из рабочего CI
+# Установить все зависимости, включая devDependencies, typescript, appium-uiautomator2-driver
 RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && \
     npm install --include=dev && \
     npm install typescript --save-dev && \
     npm install appium-uiautomator2-driver@5.0.5 --save-dev && \
-    npx appium driver install uiautomator2 || true && \
     npm audit fix || true
 
-
-# Set Appium home
+# Set Appium home (локальный путь)
 ENV APPIUM_HOME=/app/.appium-home
-RUN mkdir -p $APPIUM_HOME
+RUN mkdir -p /app/.appium-home
 
-# Install Appium driver
+# Install Appium driver (локально)
 RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && npx appium driver install uiautomator2 || true
-
 
 # Добавить node_modules/.bin в PATH для npm-скриптов
 ENV NODE_PATH=/app/node_modules
