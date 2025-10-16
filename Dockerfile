@@ -60,8 +60,14 @@ WORKDIR /app
 COPY . .
 
 
-# Установить все зависимости, включая devDependencies
-RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && npm install --include=dev
+
+# Установить все зависимости, включая devDependencies, и повторить шаги из рабочего CI
+RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && \
+    npm install --include=dev && \
+    npm install typescript --save-dev && \
+    npm install appium-uiautomator2-driver@5.0.5 --save-dev && \
+    npx appium driver install uiautomator2 || true && \
+    npm audit fix || true
 
 
 # Set Appium home
