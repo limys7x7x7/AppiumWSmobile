@@ -53,22 +53,14 @@ RUN ln -s /root/.nvm/versions/node/v$NODE_VERSION.*/bin/node /usr/local/bin/node
 ENV NVM_DIR=/root/.nvm
 ENV PATH=$NVM_DIR/versions/node/v$NODE_VERSION.*/bin:$PATH
 
-# Копировать весь проект сразу
-COPY . .
-
-RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && \
-    rm -rf node_modules package-lock.json && \
-    npm install && \
-    npm install typescript --save-dev && \
-    npm install appium-uiautomator2-driver@5.0.5 --save-dev && \
-    npm audit fix || true
-
 # Set Appium home (локальный путь)
 ENV APPIUM_HOME=/app/.appium-home
 RUN mkdir -p /app/.appium-home
 
-# Install Appium driver (локально)
-RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && npx appium driver install uiautomator2 || true
+# Pre-install global Appium and driver globally (optional, for faster CI runs)
+# This will be available system-wide even when project is mounted
+RUN npm install -g appium@3.1.0 && \
+    appium driver install uiautomator2@5.0.5
 
 # Добавить node_modules/.bin в PATH для npm-скриптов
 ENV NODE_PATH=/app/node_modules

@@ -40,26 +40,28 @@ run_tests:
     apt-get update && apt-get install -y kmod cpu-checker procps
     echo "Checking /dev/kvm permissions:" && ls -l /dev/kvm || echo "/dev/kvm not found"
     echo "Checking KVM availability with kvm-ok:" && kvm-ok || echo "kvm-ok failed"
-    export ANDROID_HOME=/opt/android-sdk
+    
+    # Set Android paths to use image paths (not local)
+    export ANDROID_HOME=/app/.android
     export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator
-    export ANDROID_AVD_HOME=$(pwd)/.android/avd
-    export APPIUM_HOME=$(pwd)/.appium-home
-    export NODE_PATH=$(pwd)/node_modules
+    export ANDROID_AVD_HOME=$HOME/.android/avd
+    export APPIUM_HOME=/app/.appium-home
+    
     echo "--- DIAGNOSTICS BEFORE TESTS ---"
     echo "PWD: $(pwd)"
+    echo "ANDROID_HOME: $ANDROID_HOME"
     echo "Appium path: $(which appium)"
-    echo "Node path: $NODE_PATH"
-    ls -la node_modules/.bin/appium || echo "No local appium binary"
-    npx appium driver list --installed
-    ls -la node_modules/appium-uiautomator2-driver/ || echo "No uiautomator2 driver folder"
+    echo "Node version: $(node --version)"
+    echo "NPM version: $(npm --version)"
+    appium driver list --installed || echo "No appium drivers"
     echo "KVM modules loaded:" && lsmod | grep kvm || echo "No kvm module"
     echo "CPU virtualization flags:" && egrep -c '(vmx|svm)' /proc/cpuinfo
     # Create and start emulator
     echo "Starting Android emulator..."
-    if [ ! -d ".android/avd/test.avd" ]; then
-      avdmanager create avd -n test -k "system-images;android-31;google_apis;x86_64" --device "pixel_7"
+    if [ ! -d "$ANDROID_AVD_HOME/test.avd" ]; then
+      echo no | avdmanager create avd -n test -k "system-images;android-31;google_apis;x86_64" --device "pixel_5" --force
     fi
-    emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 4096 -gpu swiftshader_indirect -wipe-data -verbose -accel auto > emulator.log 2>&1 &
+    nohup emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 4096 -gpu swiftshader_indirect -accel on -verbose > emulator.log 2>&1 &
     echo "emulator.log file info:" && ls -l emulator.log
     echo "emulator.log content (first 40 lines):" && head -40 emulator.log || echo "No emulator.log content"
     echo "Checking KVM status in emulator.log..."
@@ -101,7 +103,32 @@ run_tests:
     echo "Size: ${SIZE} bytes"
     if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
     echo "Emulator setup complete"
+    
+    # Install project dependencies
+    echo "Installing project dependencies..."
+    npm install --omit=optional --no-audit --no-fund
+    
+    # Verify critical dependencies
+    echo "Verifying installation..."
+    ls -la node_modules/@wdio/allure-reporter/ || echo "WARNING: allure-reporter not found"
+    ls -la node_modules/@wdio/appium-service/ || echo "WARNING: appium-service not found"
+    ls -la node_modules/webdriverio/ || echo "WARNING: webdriverio not found"
+  
   script:
     npm run test:ci
+
+  after_script:
+    # Kill emulator gracefully
+    - adb -s emulator-5554 emu kill || true
+    - killall -9 emulator || true
+    - killall -9 qemu-system-x86_64-headless || true
+
+  artifacts:
+    when: always
+    paths:
+      - allure-results/
+      - allure-report/
+      - emulator.log
+    expire_in: 1 week
 
 
