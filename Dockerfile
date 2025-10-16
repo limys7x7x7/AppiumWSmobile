@@ -63,8 +63,6 @@ COPY . .
 # Установить все зависимости, включая devDependencies
 RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && npm install --include=dev
 
-# Установить rimraf глобально для гарантии
-RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && npm install -g rimraf
 
 # Set Appium home
 ENV APPIUM_HOME=/app/.appium-home
