@@ -93,18 +93,15 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
       await attachScreenshot('После ожидания инициализации приложения');
     }
     
+    // Закрываем системный попап "Viewing full screen" если он есть
+    console.log('[prepareApp] Проверяем системные попапы...');
+    await LoginPage.dismissFullscreenPopup();
+    
     console.log('[prepareApp] Ищем кнопку "Начать" с увеличенным таймаутом...');
-    const buttonTimeout = process.env.CI ? 45000 : 20000; // Больше времени для автопрокрутки онбординга
-    let startButtonFound = await LoginPage.findStartButton(buttonTimeout);
-    
-    // Если кнопка не стала активной (онбординг не пролистался автоматически), свайпаем вручную
-    if (!startButtonFound) {
-      console.log('[prepareApp] Кнопка "Начать" не активна - пробуем свайпать онбординг...');
-      startButtonFound = await LoginPage.swipeOnboardingSlides(5);
-    }
-    
+    const buttonTimeout = process.env.CI ? 30000 : 15000; // Увеличиваем в CI
+    const startButtonFound = await LoginPage.findStartButton(buttonTimeout);
     if (startButtonFound) {
-      console.log('[prepareApp] Кнопка "Начать" найдена и активна, нажимаем...');
+      console.log('[prepareApp] Кнопка "Начать" найдена, нажимаем...');
       await runStep('Пропустить онбординг - нажать "Начать"', async () => {
         await LoginPage.tapStartButton();
         await browser.pause(3000);
@@ -112,7 +109,7 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
       markOnboardingCompleted();
       console.log('[prepareApp] Онбординг успешно завершен');
     } else {
-      console.log('[prepareApp] Кнопка "Начать" не найдена или не активна даже после свайпов');
+      console.log('[prepareApp] Кнопка "Начать" не найдена ни с одним из селекторов');
     }
   } else {
     console.log('[prepareApp] Онбординг уже был пройден, пропускаем кнопку "Начать"');

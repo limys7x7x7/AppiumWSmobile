@@ -179,6 +179,22 @@ class LoginPage extends BasePage {
     await this.click(this.loginButton);
     await browser.pause(5000);
   }
+  async dismissFullscreenPopup() {
+    try {
+      console.log('[LoginPage] Проверяем наличие системного попапа "Viewing full screen"...');
+      const gotItButton = await $('~Got it');
+      if (await gotItButton.isDisplayed()) {
+        console.log('[LoginPage] Найден системный попап - закрываем нажатием "Got it"');
+        await gotItButton.click();
+        await browser.pause(1000);
+        console.log('[LoginPage] Системный попап закрыт успешно');
+        return true;
+      }
+    } catch (error) {
+      console.log('[LoginPage] Системный попап не найден или уже закрыт');
+    }
+    return false;
+  }
   async findStartButton(timeout = 5000) {
     const candidates = [
       '//android.view.ViewGroup[@content-desc="Начать"]',
@@ -189,60 +205,13 @@ class LoginPage extends BasePage {
       try {
         const visible = await this.isElementDisplayed(sel, timeout / candidates.length);
         if (visible) {
-          // Проверяем, что кнопка не только видна, но и активна (enabled)
-          const element = await $(sel);
-          const enabled = await element.isEnabled();
-          console.log(`[LoginPage] Кнопка "Начать" найдена селектором: ${sel}, enabled=${enabled}`);
-          if (enabled) {
-            return true;
-          } else {
-            console.log(`[LoginPage] Кнопка "Начать" найдена, но disabled - ждем активации (онбординг не завершен)`);
-            // Продолжаем поиск - может быть другой селектор вернет enabled элемент
-          }
-        }
-      } catch {}
-    }
-    return false;
-  }
-  
-  async swipeOnboardingSlides(maxSwipes = 5) {
-    console.log('[LoginPage] Свайпаем онбординг слайды...');
-    const { width, height } = await driver.getWindowRect();
-    const startX = Math.floor(width * 0.8);
-    const endX = Math.floor(width * 0.2);
-    const y = Math.floor(height * 0.5);
-    
-    for (let i = 0; i < maxSwipes; i++) {
-      console.log(`[LoginPage] Свайп ${i + 1}/${maxSwipes}`);
-      await driver.performActions([
-        {
-          type: 'pointer',
-          id: 'finger1',
-          parameters: { pointerType: 'touch' },
-          actions: [
-            { type: 'pointerMove', duration: 0, x: startX, y: y },
-            { type: 'pointerDown', button: 0 },
-            { type: 'pause', duration: 100 },
-            { type: 'pointerMove', duration: 300, x: endX, y: y },
-            { type: 'pointerUp', button: 0 },
-          ],
-        },
-      ]);
-      await driver.pause(500);
-      
-      // Проверяем, активна ли кнопка после свайпа
-      try {
-        const startBtn = await $('~Начать');
-        if (await startBtn.isDisplayed() && await startBtn.isEnabled()) {
-          console.log(`[LoginPage] Кнопка "Начать" стала активной после ${i + 1} свайпов`);
+          console.log(`[LoginPage] Кнопка "Начать" найдена селектором: ${sel}`);
           return true;
         }
       } catch {}
     }
-    console.log('[LoginPage] Завершили свайпы, кнопка все еще не активна');
     return false;
   }
-  
   async scrollAndTapLogout(direction = 'up') {
     const logoutFound = await this.scrollAndClick('~Выйти', direction, true);
     if (logoutFound) {
