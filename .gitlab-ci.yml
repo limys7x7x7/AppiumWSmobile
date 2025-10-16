@@ -98,6 +98,11 @@ run_tests:
       exit 1
     fi
     
+    # Disable immersive fullscreen mode to prevent "Viewing full screen" popup
+    echo "Disabling immersive fullscreen mode..."
+    adb shell settings put global policy_control immersive.off=* || true
+    echo "Fullscreen mode disabled"
+    
     # Wait for PackageManager to fully initialize
     echo "Waiting additional 30 seconds for PackageManager and system services..."
     sleep 30
