@@ -185,19 +185,21 @@ class LoginPage extends BasePage {
       const popup = await $('android=new UiSelector().text("Viewing full screen")');
       await popup.waitForDisplayed({ timeout: 3000 });
       
-      console.log('[LoginPage] Попап найден, делаем swipe вниз для закрытия');
-      // Свайп сверху вниз как указано в попапе: "To exit, swipe down from the top"
-      await driver.touchPerform([
-        { action: 'press', options: { x: 540, y: 100 } },
-        { action: 'wait', options: { ms: 500 } },
-        { action: 'moveTo', options: { x: 540, y: 1000 } },
-        { action: 'release' }
-      ]);
+      console.log('[LoginPage] Попап найден, нажимаем BACK для закрытия');
+      await driver.pressKeyCode(4); // Android BACK button (стандартный способ закрытия системных попапов)
       await browser.pause(1000);
-      console.log('[LoginPage] Попап закрыт свайпом');
-      return true;
+      
+      // Проверяем что попап действительно закрылся
+      const stillVisible = await popup.isDisplayed().catch(() => false);
+      if (!stillVisible) {
+        console.log('[LoginPage] Попап успешно закрыт');
+        return true;
+      } else {
+        console.log('[LoginPage] ПРЕДУПРЕЖДЕНИЕ: Попап всё ещё виден после BACK');
+        return false;
+      }
     } catch (error) {
-      console.log('[LoginPage] Попап "Viewing full screen" не найден или уже закрыт');
+      console.log('[LoginPage] Попап "Viewing full screen" не найден');
       return false;
     }
   }
