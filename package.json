@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "pretest": "node src/utils/clean-allure.js",
+    "pretest:local": "node src/utils/clean-allure.js",
     "test": "wdio run wdio.conf.js",
     "posttest": "allure generate allure-results --clean -o allure-report",
     "appium": "appium --address 0.0.0.0 --port ${APPIUM_PORT:-4724} --relaxed-security",
@@ -13,7 +13,7 @@
     "allure:clean": "true",
     "allure:generate": "allure generate allure-results --clean -o allure-report",
     "allure:open": "allure open allure-report",
-    "test:local": "npm run allure:clean && (npm run test || true) && npm run allure:generate && npm run allure:open",
+    "test:local": "npm run pretest:local && npm run allure:clean && (npm run test || true) && npm run allure:generate && npm run allure:open",
     "test:ci": "npm run allure:clean && npm run test && npm run allure:generate"
   },
   "keywords": [],
