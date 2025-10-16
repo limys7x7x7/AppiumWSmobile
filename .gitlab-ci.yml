@@ -65,21 +65,34 @@ run_tests:
     echo "Checking KVM status in emulator.log..."
     grep -i kvm emulator.log || echo "KVM status not found in emulator.log"
     adb wait-for-device
-    for i in $(seq 1 30); do
+    timeout_reached=false
+    for i in $(seq 1 120); do # максимум 10 минут ожидания
+      echo "--- Emulator status check (attempt $i/120) ---"
+      adb devices
       boot_status=$(adb shell getprop sys.boot_completed 2>/dev/null || echo "")
       anim_status=$(adb shell getprop init.svc.bootanim 2>/dev/null || echo "")
+      echo "adb shell getprop sys.boot_completed: $boot_status"
+      echo "adb shell getprop init.svc.bootanim: $anim_status"
+      echo "Current emulator.log (last 20 lines):"
+      tail -20 emulator.log || echo "No emulator.log content"
       if [ "$boot_status" = "1" ] || [ "$anim_status" = "stopped" ]; then
         echo "System fully booted!"
         break
       else
-        echo "Boot status: $boot_status, bootanim: $anim_status - waiting... (attempt $i/30)"
+        echo "Boot status: $boot_status, bootanim: $anim_status - waiting... (attempt $i/120)"
         sleep 5
       fi
-      if [ $i -eq 30 ]; then
-        echo "Emulator did not boot in time"
-        exit 1
+      if [ $i -eq 120 ]; then
+        echo "Emulator did not boot in time. Killing emulator process..."
+        killall emulator || true
+        timeout_reached=true
+        break
       fi
     done
+    if [ "$timeout_reached" = "true" ]; then
+      echo "Emulator failed to boot after 10 minutes. Job will exit."
+      exit 1
+    fi
     # Download APK
     echo "Downloading APK..."
     mkdir -p src/apps
