@@ -3,7 +3,7 @@ import { $ } from '@wdio/globals';
 
 const selectors = {
   actionButton:
-    '-android uiautomator: new UiSelector().className("com.horcrux.svg.SvgView").instance(0)',
+    '-android uiautomator: new UiSelector().className("android.view.ViewGroup").clickable(true).instance(1)',
   productionServerEnvironment: '//android.view.ViewGroup[@content-desc="Окружение"]',
   testServer: '~Тестовый сервер',
   complexButton:
@@ -30,7 +30,7 @@ const selectors = {
   confirmNewPasswordInput:
     '//android.view.ViewGroup[@content-desc="Подтвердите новый пароль"]/android.widget.EditText',
   saveButtonNext: '~Сохранить',
-  backButtonIcon: 'android=new UiSelector().className("android.view.ViewGroup").instance(13)',
+  backButtonIcon: 'android=new UiSelector().className("android.view.ViewGroup").instance(18)',
   logoutButton: '~Выйти',
   startButton: '//android.view.ViewGroup[@content-desc="Начать"]',
 };
