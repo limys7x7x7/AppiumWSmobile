@@ -57,14 +57,15 @@ ENV PATH=$NVM_DIR/versions/node/v$NODE_VERSION.*/bin:$PATH
 ENV APPIUM_HOME=/app/.appium-home
 RUN mkdir -p /app/.appium-home
 
-# Pre-install global Appium and driver globally (optional, for faster CI runs)
+# Pre-install global Appium (optional, for faster CI runs)
 # This will be available system-wide even when project is mounted
-RUN npm install -g appium@3.1.0 && \
-    appium driver install uiautomator2@5.0.5
+RUN npm install -g appium@3.1.0
 
-# Добавить node_modules/.bin в PATH для npm-скриптов
-ENV NODE_PATH=/app/node_modules
-ENV PATH=/app/node_modules/.bin:$PATH
+# Update PATH to include global npm binaries
+ENV PATH=/root/.nvm/versions/node/v20.*/bin:$PATH
+
+# Install UiAutomator2 driver using npx
+RUN npx appium driver install uiautomator2@5.0.5
 
 # Default command (will be overridden in CI)
 CMD ["echo", "Docker image ready"]
