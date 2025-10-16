@@ -97,6 +97,15 @@ run_tests:
       echo "Emulator failed to boot after 10 minutes. Job will exit."
       exit 1
     fi
+    
+    # Wait for PackageManager to fully initialize
+    echo "Waiting additional 30 seconds for PackageManager and system services..."
+    sleep 30
+    
+    # Verify system is ready for app installation
+    echo "Verifying system readiness..."
+    adb shell pm list packages > /dev/null 2>&1 || echo "WARNING: Package Manager not fully ready"
+    
     # Download APK
     echo "Downloading APK..."
     mkdir -p src/apps
@@ -105,36 +114,6 @@ run_tests:
     echo "Size: ${SIZE} bytes"
     if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
     echo "Emulator setup complete"
-    
-    # Diagnostic: Install APK and check if app launches
-    echo "Installing APK for pre-test diagnostic..."
-    adb install -r src/apps/app.apk || echo "WARNING: APK install failed"
-    
-    echo "Launching app..."
-    adb shell am start -n com.fin.whiteswan/.MainActivity || echo "WARNING: App launch failed"
-    
-    echo "Waiting 15 seconds for app to initialize..."
-    sleep 15
-    
-    echo "Taking diagnostic screenshot..."
-    adb exec-out screencap -p > diagnostic_screenshot.png || echo "Screenshot failed"
-    
-    echo "Getting UI hierarchy..."
-    adb shell uiautomator dump /sdcard/window_dump.xml && \
-    adb pull /sdcard/window_dump.xml diagnostic_hierarchy.xml && \
-    cat diagnostic_hierarchy.xml | head -100 || echo "UI dump failed"
-    
-    echo "Current activity:"
-    adb shell dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' || echo "Activity check failed"
-    
-    echo "App process check:"
-    adb shell ps | grep whiteswan || echo "App process not found"
-    
-    echo "Logcat last 100 lines (app only):"
-    adb logcat -d -t 100 | grep -i "whiteswan\|react" || echo "No app logs"
-    
-    # Uninstall after diagnostic
-    adb uninstall com.fin.whiteswan || echo "Uninstall failed"
     
     # Install project dependencies
     echo "Installing project dependencies..."
@@ -161,8 +140,6 @@ run_tests:
       - allure-results/
       - allure-report/
       - emulator.log
-      - diagnostic_screenshot.png
-      - diagnostic_hierarchy.xml
     expire_in: 1 week
 
 
