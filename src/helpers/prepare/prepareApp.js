@@ -71,6 +71,7 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
 
   if (shouldHandleOnboarding) {
     console.log('[prepareApp] Ждем полной инициализации приложения после очистки данных...');
+    const initTimeout = process.env.CI ? 60000 : 30000; // Увеличиваем в CI
     await browser.waitUntil(
       async () => {
         const currentActivity = await driver.getCurrentActivity();
@@ -81,17 +82,19 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
         return currentActivity === '.MainActivity' && currentPackage === 'com.fin.whiteswan';
       },
       {
-        timeout: 30000,
+        timeout: initTimeout,
         interval: 1000,
         timeoutMsg: 'Приложение не достигло стабильного состояния',
       },
     );
-    await driver.pause(10000);
+    const pauseAfterInit = process.env.CI ? 20000 : 10000; // Больше времени в CI
+    await driver.pause(pauseAfterInit);
     if (process.env.INLINE_STEP_SCREENSHOTS === 'false') {
       await attachScreenshot('После ожидания инициализации приложения');
     }
     console.log('[prepareApp] Ищем кнопку "Начать" с увеличенным таймаутом...');
-    const startButtonFound = await LoginPage.findStartButton(15000);
+    const buttonTimeout = process.env.CI ? 30000 : 15000; // Увеличиваем в CI
+    const startButtonFound = await LoginPage.findStartButton(buttonTimeout);
     if (startButtonFound) {
       console.log('[prepareApp] Кнопка "Начать" найдена, нажимаем...');
       await runStep('Пропустить онбординг - нажать "Начать"', async () => {

@@ -6,7 +6,7 @@ variables:
   NODE_VERSION: "20"
 
 stages:
-  - build_image
+  - build_image  # Оставляем для ручного запуска при обновлении Dockerfile
   - test
 
 workflow:
@@ -23,8 +23,10 @@ build_image:
     - echo $DOCKERHUB_PASSWORD | docker login -u $DOCKERHUB_USERNAME --password-stdin
     - docker build -t andreydocker777/whiteswan-mobile-test:latest .
     - docker push andreydocker777/whiteswan-mobile-test:latest
+  when: manual  # Запускается только вручную
   only:
-    - "main"
+    - main
+
 run_tests:
   stage: test
   tags:
@@ -104,6 +106,36 @@ run_tests:
     if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
     echo "Emulator setup complete"
     
+    # Diagnostic: Install APK and check if app launches
+    echo "Installing APK for pre-test diagnostic..."
+    adb install -r src/apps/app.apk || echo "WARNING: APK install failed"
+    
+    echo "Launching app..."
+    adb shell am start -n com.fin.whiteswan/.MainActivity || echo "WARNING: App launch failed"
+    
+    echo "Waiting 15 seconds for app to initialize..."
+    sleep 15
+    
+    echo "Taking diagnostic screenshot..."
+    adb exec-out screencap -p > diagnostic_screenshot.png || echo "Screenshot failed"
+    
+    echo "Getting UI hierarchy..."
+    adb shell uiautomator dump /sdcard/window_dump.xml && \
+    adb pull /sdcard/window_dump.xml diagnostic_hierarchy.xml && \
+    cat diagnostic_hierarchy.xml | head -100 || echo "UI dump failed"
+    
+    echo "Current activity:"
+    adb shell dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' || echo "Activity check failed"
+    
+    echo "App process check:"
+    adb shell ps | grep whiteswan || echo "App process not found"
+    
+    echo "Logcat last 100 lines (app only):"
+    adb logcat -d -t 100 | grep -i "whiteswan\|react" || echo "No app logs"
+    
+    # Uninstall after diagnostic
+    adb uninstall com.fin.whiteswan || echo "Uninstall failed"
+    
     # Install project dependencies
     echo "Installing project dependencies..."
     npm install --omit=optional --no-audit --no-fund
@@ -129,6 +161,8 @@ run_tests:
       - allure-results/
       - allure-report/
       - emulator.log
+      - diagnostic_screenshot.png
+      - diagnostic_hierarchy.xml
     expire_in: 1 week
 
 
