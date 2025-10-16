@@ -185,8 +185,9 @@ class LoginPage extends BasePage {
       const popup = await $('android=new UiSelector().text("Viewing full screen")');
       await popup.waitForDisplayed({ timeout: 3000 });
       
-      console.log('[LoginPage] Попап найден, нажимаем BACK для закрытия');
-      await driver.pressKeyCode(4); // Android BACK button (стандартный способ закрытия системных попапов)
+      console.log('[LoginPage] Попап найден, кликаем по кнопке "Got it" (координаты)');
+      // Попап Android 12 не реагирует на BACK/swipe в CI, используем прямой клик по позиции кнопки
+      await driver.touchAction({ action: 'tap', x: 569, y: 467 });
       await browser.pause(1000);
       
       // Проверяем что попап действительно закрылся
@@ -195,7 +196,7 @@ class LoginPage extends BasePage {
         console.log('[LoginPage] Попап успешно закрыт');
         return true;
       } else {
-        console.log('[LoginPage] ПРЕДУПРЕЖДЕНИЕ: Попап всё ещё виден после BACK');
+        console.log('[LoginPage] ПРЕДУПРЕЖДЕНИЕ: Попап всё ещё виден после клика');
         return false;
       }
     } catch (error) {
