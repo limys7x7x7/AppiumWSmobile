@@ -8,6 +8,7 @@ variables:
 stages:
   - build_image  # Оставляем для ручного запуска при обновлении Dockerfile
   - test
+  - deploy  # Для публикации Allure отчёта
 
 workflow:
   rules:
@@ -159,4 +160,26 @@ run_tests:
       - emulator.log
     expire_in: 1 week
 
+# Публикация Allure отчёта через GitLab Pages
+pages:
+  stage: deploy
+  tags:
+    - android
+  image: node:20
+  dependencies:
+    - run_tests
+  script:
+    # Установить Allure CLI
+    - npm install -g allure-commandline --save-dev
+    
+    # Сгенерировать отчёт из allure-results
+    - allure generate allure-results --clean -o public
+    
+    # Добавить index redirect для удобства
+    - echo '<meta http-equiv="refresh" content="0; url=./index.html" />' > public/index.html
+  artifacts:
+    paths:
+      - public
+  only:
+    - main
 
