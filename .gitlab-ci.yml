@@ -171,6 +171,9 @@ pages:
     - run_tests
   when: always  # Запускать всегда, даже если тесты упали
   script:
+    # Установить Java (требуется для Allure)
+    - apt-get update && apt-get install -y default-jre
+    
     # Установить Allure CLI
     - npm install -g allure-commandline --save-dev
     
