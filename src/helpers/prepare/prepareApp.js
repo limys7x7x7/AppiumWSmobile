@@ -92,11 +92,6 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
     if (process.env.INLINE_STEP_SCREENSHOTS === 'false') {
       await attachScreenshot('После ожидания инициализации приложения');
     }
-    
-    // Закрываем системный попап "Viewing full screen" если он есть
-    console.log('[prepareApp] Проверяем системные попапы...');
-    await LoginPage.dismissFullscreenPopup();
-    
     console.log('[prepareApp] Ищем кнопку "Начать" с увеличенным таймаутом...');
     const buttonTimeout = process.env.CI ? 30000 : 15000; // Увеличиваем в CI
     const startButtonFound = await LoginPage.findStartButton(buttonTimeout);

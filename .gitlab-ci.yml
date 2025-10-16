@@ -61,7 +61,7 @@ run_tests:
     # Create and start emulator
     echo "Starting Android emulator..."
     if [ ! -d "$ANDROID_AVD_HOME/test.avd" ]; then
-      echo no | avdmanager create avd -n test -k "system-images;android-31;google_apis;x86_64" --device "pixel_5" --force
+      echo no | avdmanager create avd -n test -k "system-images;android-34;google_apis;x86_64" --device "pixel_5" --force
     fi
     nohup emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 4096 -gpu swiftshader_indirect -accel on -verbose > emulator.log 2>&1 &
     echo "emulator.log file info:" && ls -l emulator.log
