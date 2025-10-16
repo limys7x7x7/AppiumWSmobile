@@ -57,6 +57,7 @@ ENV PATH=$NVM_DIR/versions/node/v$NODE_VERSION.*/bin:$PATH
 COPY . .
 
 RUN export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && \
+    rm -rf node_modules package-lock.json && \
     npm install && \
     npm install typescript --save-dev && \
     npm install appium-uiautomator2-driver@5.0.5 --save-dev && \
