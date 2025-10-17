@@ -3,8 +3,11 @@ import utf8 from 'utf8';
 import quotedPrintable from 'quoted-printable';
 import * as cheerio from 'cheerio';
 
-const MAILHOG_BASE_URL = process.env.MAILHOG_BASE_URL || 'http://mailhog.testing.whiteswan.finance';
-const DEFAULT_HEADERS = { 'Content-Type': 'text/html; charset=UTF-8' };
+// Константы для повторяющихся значений
+const MAILHOG_BASE_URL = 'http://mailhog.testing.whiteswan.finance';
+const DEFAULT_HEADERS = {
+  'Content-Type': 'text/html; charset=UTF-8',
+};
 const EMAIL_SUBJECTS = {
   LOGIN:
     '=?utf-8?Q?=D0=9F=D0=BE=D0=B4=D1=82=D0=B2=D0=B5=D1=80=D0=B4?= =?utf-8?Q?=D0=B8=D1=82=D1=8C_=D0=BF=D0=BE=D1=87=D1=82=D1=83?=',
