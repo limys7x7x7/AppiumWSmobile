@@ -93,25 +93,13 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
       await attachScreenshot('После ожидания инициализации приложения');
     }
     
-    // Закрываем системный попап "Viewing full screen" если он появился
+    // Закрываем системный попап "Viewing full screen" если он появился (обычно не появляется на Android 16)
     console.log('[prepareApp] Проверяем наличие системного попапа "Got it"...');
-    
-    // ВЫВОДИМ PAGE SOURCE ДЛЯ ОТЛАДКИ
-    try {
-      const pageSource = await driver.getPageSource();
-      console.log('[prepareApp] ========== PAGE SOURCE START ==========');
-      console.log(pageSource);
-      console.log('[prepareApp] ========== PAGE SOURCE END ==========');
-    } catch (err) {
-      console.warn('[prepareApp] Не удалось получить page source:', err.message);
-    }
-    
     try {
       const gotItSelectors = [
-        '~Got it',
-        '//android.widget.Button[@text="Got it"]',
         '//*[@text="Got it"]',
-        '//android.widget.Button[contains(@text, "Got")]',
+        '//android.widget.Button[@text="Got it"]',
+        '~Got it',
       ];
       for (const selector of gotItSelectors) {
         try {
@@ -119,7 +107,6 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
           await gotItBtn.waitForDisplayed({ timeout: 2000 });
           if (await gotItBtn.isDisplayed()) {
             console.log('[prepareApp] Найден попап "Got it", закрываем...');
-            console.log(`[prepareApp] Использован селектор: ${selector}`);
             await gotItBtn.click();
             await driver.pause(1000);
             console.log('[prepareApp] Попап закрыт успешно');
