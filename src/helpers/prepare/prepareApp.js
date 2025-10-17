@@ -92,6 +92,33 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
     if (process.env.INLINE_STEP_SCREENSHOTS === 'false') {
       await attachScreenshot('После ожидания инициализации приложения');
     }
+    
+    // Закрываем системный попап "Viewing full screen" если он появился
+    console.log('[prepareApp] Проверяем наличие системного попапа "Got it"...');
+    try {
+      const gotItSelectors = [
+        '~Got it',
+        '//android.widget.Button[@text="Got it"]',
+        '//*[@text="Got it"]',
+        '//android.widget.Button[contains(@text, "Got")]',
+      ];
+      for (const selector of gotItSelectors) {
+        try {
+          const gotItBtn = await $(selector);
+          await gotItBtn.waitForDisplayed({ timeout: 2000 });
+          if (await gotItBtn.isDisplayed()) {
+            console.log('[prepareApp] Найден попап "Got it", закрываем...');
+            await gotItBtn.click();
+            await driver.pause(1000);
+            console.log('[prepareApp] Попап закрыт успешно');
+            break;
+          }
+        } catch {}
+      }
+    } catch (err) {
+      console.log('[prepareApp] Попап "Got it" не найден или уже закрыт');
+    }
+    
     console.log('[prepareApp] Ищем кнопку "Начать" с увеличенным таймаутом...');
     const buttonTimeout = process.env.CI ? 30000 : 15000; // Увеличиваем в CI
     const startButtonFound = await LoginPage.findStartButton(buttonTimeout);
