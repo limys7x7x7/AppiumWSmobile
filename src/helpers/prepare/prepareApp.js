@@ -142,11 +142,11 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
     });
     await runStep('Нажать на Продакшн сервер', async () => {
       await LoginPage.tapProductionServerEnvironment();
-      // await LoginPage.testServer.waitForDisplayed({ timeout: 15000 });
+      await LoginPage.testServer.waitForDisplayed({ timeout: 15000 });
     });
     await runStep('Выбрать тестовый сервер', async () => {
       await LoginPage.tapTestServer();
-      // await LoginPage.complexButton.waitForDisplayed({ timeout: 15000 });
+      await LoginPage.complexButton.waitForDisplayed({ timeout: 15000 });
     });
     await runStep('Нажать кнопку Назад', async () => {
       // await LoginPage.tapComplexButton();
