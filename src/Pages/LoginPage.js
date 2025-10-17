@@ -58,6 +58,20 @@ class LoginPage extends BasePage {
     const start = Date.now();
     const pollInterval = 400; // Интервал между циклами
     let lastError;
+    // Region heuristic: ожидаем, что иконка настроек находится в верхней правой трети экрана.
+    // Можно настроить через ENV: ACTION_BTN_TOP_MAX_RATIO, ACTION_BTN_LEFT_MIN_RATIO.
+    const windowSize = await browser.getWindowSize();
+    const topMaxRatio = Number(process.env.ACTION_BTN_TOP_MAX_RATIO || 0.45); // верхняя зона (45% высоты)
+    const leftMinRatio = Number(process.env.ACTION_BTN_LEFT_MIN_RATIO || 0.55); // правая зона (элемент X > 55% ширины)
+    const expectedRegion = {
+      top: Math.round(windowSize.height * topMaxRatio),
+      left: Math.round(windowSize.width * leftMinRatio),
+    };
+    const allowRegionSkip = process.env.ACTION_BTN_REGION_STRICT === 'true';
+    const logRegion = process.env.ACTION_BTN_REGION_LOG !== 'false';
+    if (logRegion) {
+      console.log(`[LoginPage] Region heuristic: top<=${expectedRegion.top}, x>=${expectedRegion.left} (screen w=${windowSize.width}, h=${windowSize.height}) strict=${allowRegionSkip}`);
+    }
     while (Date.now() - start < timeout) {
       for (const selector of candidates) {
         try {
@@ -66,8 +80,26 @@ class LoginPage extends BasePage {
           const remaining = Math.max(500, timeout - (Date.now() - start));
           await element.waitForDisplayed({ timeout: Math.min(1500, remaining) });
           if (await element.isDisplayed()) {
-            console.log(`[LoginPage] actionButton найдена селектором: ${selector}`);
-            return { found: true, selector, element };
+            // Region filter
+            let passedRegion = true;
+            try {
+              const loc = await element.getLocation();
+              const size = await element.getSize();
+              const centerX = loc.x + size.width / 2;
+              const centerY = loc.y + size.height / 2;
+              passedRegion = centerY <= expectedRegion.top && centerX >= expectedRegion.left;
+              if (logRegion) {
+                console.log(`[LoginPage] Candidate selector=${selector} bounds={x:${loc.x},y:${loc.y},w:${size.width},h:${size.height},cx:${centerX.toFixed(0)},cy:${centerY.toFixed(0)}} regionPass=${passedRegion}`);
+              }
+            } catch (geoErr) {
+              console.warn('[LoginPage] Не удалось получить геометрию элемента для region heuristic:', geoErr.message);
+            }
+            if (!passedRegion && allowRegionSkip) {
+              console.log(`[LoginPage] Пропускаем элемент по селектору ${selector} — вышел за пределы ожидаемой области`);
+              continue;
+            }
+            console.log(`[LoginPage] actionButton найдена селектором: ${selector} (regionPass=${passedRegion})`);
+            return { found: true, selector, element, regionPass: passedRegion };
           }
         } catch (e) {
           lastError = e;
@@ -90,6 +122,7 @@ class LoginPage extends BasePage {
       verifyEnvironment = true,
       postClickWait = process.env.CI ? 2500 : 1500,
       maxAttempts = 2,
+      regionStrictRetryRelax = true, // если строгость региона мешает найти — ослабим на повторе
     } = options;
 
     let attempt = 0;
@@ -116,6 +149,11 @@ class LoginPage extends BasePage {
         console.warn(`[LoginPage] Меню не открылось после attempt=${attempt}.`);
         if (attempt < maxAttempts) {
           console.log('[LoginPage] Пытаемся найти и кликнуть actionButton ещё раз...');
+          // Если регион был strict и элемент не прошёл — отключим строгий пропуск на следующем поиске.
+          if (regionStrictRetryRelax && process.env.ACTION_BTN_REGION_STRICT === 'true') {
+            console.log('[LoginPage] Ослабляем region strict (ACTION_BTN_REGION_STRICT=false) для следующей попытки');
+            process.env.ACTION_BTN_REGION_STRICT = 'false';
+          }
         } else {
           // Завершающий дамп
           await this.debugDumpAfterFailedActionButton();
