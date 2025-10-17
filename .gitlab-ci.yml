@@ -1,5 +1,5 @@
 variables:
-  APK_URL: "https://gitlab.whiteswan.finance/olegstan/whiteswan-mobile-test/-/packages/generic/whiteswan-app/1.0.0/app.apk"
+  APK_URL: "https://github.com/capysta2016/AppiumWSmobile/releases/download/V1.0.0/build-1759958172031.apk"
   APK_PATH: "src/apps/app.apk"
   APP_PACKAGE: "com.fin.whiteswan"
   APP_ACTIVITY: "com.fin.whiteswan.MainActivity"
