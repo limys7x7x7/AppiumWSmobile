@@ -5,6 +5,8 @@ const selectors = {
   actionButton: [
     '(//android.widget.FrameLayout[@resource-id="android:id/content"]//android.widget.ScrollView[1]//android.view.ViewGroup[@clickable="true"])[1]',
     '//android.widget.ScrollView[1]//android.view.ViewGroup[@index="1" and @clickable="true"]',
+    '-android uiautomator: new UiSelector().className("android.view.ViewGroup").instance(11)',
+    '//android.widget.FrameLayout[@resource-id="android:id/content"]/android.widget.FrameLayout/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[2]/android.view.ViewGroup/android.widget.ScrollView/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup/android.widget.ScrollView/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[2]',
     '-android uiautomator: new UiSelector().className("android.view.ViewGroup").clickable(true).instance(1)',
     '-android uiautomator: new UiSelector().className("android.view.ViewGroup").instance(16)',
   ],
