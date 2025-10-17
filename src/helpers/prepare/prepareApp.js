@@ -157,14 +157,21 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
 
   if (shouldSetupEnvironment) {
     await runStep('Открыть настройки', async () => {
-      await LoginPage.tapActionButton();
-      // Debug: дамп page source только в CI
+      await LoginPage.tapActionButton({ verifyEnvironment: false });
+      // Debug: дамп page source только в CI (оставляем исходное поведение без дополнительных проверок)
       if (process.env.CI) {
         await driver.pause(1500);
         const pageSource = await driver.getPageSource();
         console.log('[prepareApp] ===== PAGE SOURCE ПОСЛЕ КЛИКА actionButton (CI DEBUG) =====');
         console.log(pageSource);
         console.log('[prepareApp] ===== КОНЕЦ PAGE SOURCE =====');
+        // Дополнительный дамп при включённом EXTRA_ACTION_BUTTON_DUMP
+        if (process.env.EXTRA_ACTION_BUTTON_DUMP === 'true') {
+          const extraSource = await driver.getPageSource();
+          console.log('[prepareApp] ===== EXTRA PAGE SOURCE (EXTRA_ACTION_BUTTON_DUMP) =====');
+          console.log(extraSource);
+          console.log('[prepareApp] ===== КОНЕЦ EXTRA PAGE SOURCE =====');
+        }
       }
     });
     await runStep('Нажать на Продакшн сервер', async () => {
