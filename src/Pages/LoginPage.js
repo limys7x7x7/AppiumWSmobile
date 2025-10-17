@@ -3,7 +3,7 @@ import { $ } from '@wdio/globals';
 
 const selectors = {
   actionButton:
-    '-android uiautomator: new UiSelector().className("android.view.ViewGroup").instance(16)',
+    '//android.widget.FrameLayout[@resource-id="android:id/content"]/android.widget.FrameLayout/android.view.ViewGroup/android.view.ViewGroup/android.widget.ScrollView/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[2]/android.view.ViewGroup[2]/android.widget.ScrollView/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup/android.widget.ScrollView/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[2]',
   productionServerEnvironment: '//android.view.ViewGroup[@content-desc="Окружение"]',
   testServer: '~Тестовый сервер',
   complexButton:
