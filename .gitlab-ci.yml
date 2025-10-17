@@ -185,3 +185,28 @@ pages:
   only:
     - main
 
+# Простой job: положить APK в GitLab (Generic Package Registry) ОДИН РАЗ
+# 1. Нажми вручную этот job на ветке main (when: manual)
+# 2. Он скачает APK из GitHub и загрузит в ваш GitLab Registry
+# 3. Возьмёшь ссылку из лога и заменишь переменную APK_URL на внутреннюю
+store_apk_internal:
+  stage: deploy
+  image: curlimages/curl:latest
+  when: manual
+  tags:
+    - android
+  script:
+    - echo "Скачиваем исходный APK из GitHub..."
+    - curl -f -L -o app.apk "$APK_URL"
+    - ls -lh app.apk
+    - echo "Загружаем в GitLab Generic Package Registry..."
+    - PACKAGE_NAME="whiteswan-app"
+    - PACKAGE_VERSION="1.0.0" # Можешь поменять на реальную версию приложения
+    - UPLOAD_URL="$CI_SERVER_URL/api/v4/projects/$CI_PROJECT_ID/packages/generic/$PACKAGE_NAME/$PACKAGE_VERSION/app.apk"
+    - curl --fail --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file app.apk "$UPLOAD_URL"
+    - INTERNAL_URL="$CI_SERVER_URL/$CI_PROJECT_PATH/-/packages/generic/$PACKAGE_NAME/$PACKAGE_VERSION/app.apk"
+    - echo "Готово. Внутренняя ссылка для APK: $INTERNAL_URL"
+    - echo "Теперь можешь поменять переменную APK_URL вверху файла на: $INTERNAL_URL"
+  only:
+    - main
+
