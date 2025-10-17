@@ -29,8 +29,11 @@ ENV PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-too
 # Accept SDK licenses
 RUN yes | sdkmanager --licenses > /dev/null 2>&1 || true
 
-# Install Android API 34 (Android 14) system image and tools
-RUN sdkmanager "system-images;android-34;google_apis;x86_64" "platform-tools" "emulator"
+# Install Android API 34 (Android 14) and API 36 (Android 16) system images and tools
+RUN sdkmanager "system-images;android-34;google_apis;x86_64" \
+                "system-images;android-36;google_apis;x86_64" \
+                "platform-tools" \
+                "emulator"
 
 # Check emulator binary
 RUN ls -l /app/.android/emulator/emulator || echo "Emulator binary not found!"
