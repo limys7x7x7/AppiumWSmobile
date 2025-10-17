@@ -13,9 +13,6 @@ import {
 } from '../../config-utils/activity.js';
 
 export async function prepareApp(driver, LoginPage, attachScreenshot) {
-  // Позволяет полностью отключить настройку окружения (production/test сервер) в тестовом прогоне.
-  // Установи переменную окружения ENV_SETUP_DISABLED=true чтобы пропустить логику выбора окружения.
-  const ENV_SETUP_DISABLED = process.env.ENV_SETUP_DISABLED === 'true';
   const initialPause = Number(process.env.PREPARE_APP_INITIAL_PAUSE_MS || 1000);
   await driver.pause(initialPause);
 
@@ -134,18 +131,12 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
   } else actionButtonFound = true;
 
   const environmentPrepared = isEnvironmentPrepared();
-  const shouldSetupEnvironment = !ENV_SETUP_DISABLED && actionButtonFound && (!environmentPrepared || previousFailed);
+  const shouldSetupEnvironment = actionButtonFound && (!environmentPrepared || previousFailed);
   console.log(
     `[prepareApp] Выбор окружения: actionButton=${actionButtonFound}, окружение_готово=${environmentPrepared}, предыдущий_упал=${previousFailed}, настраивать=${shouldSetupEnvironment}`,
   );
 
-  if (ENV_SETUP_DISABLED) {
-    console.warn('[prepareApp] ENV_SETUP_DISABLED=true — пропускаю настройку окружения (production/test).');
-    // Отмечаем как подготовленное, чтобы не возвращаться к настройке в следующих тестах.
-    if (!environmentPrepared) {
-      markEnvironmentPrepared();
-    }
-  } else if (shouldSetupEnvironment) {
+  if (shouldSetupEnvironment) {
     await runStep('Открыть настройки', async () => {
       await LoginPage.tapActionButton();
     });
