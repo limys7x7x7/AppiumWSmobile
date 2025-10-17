@@ -133,7 +133,7 @@ export const config = {
     verboseCmds,
     reporterEnvVars,
   }),
-  mochaOpts: { ui: 'bdd', timeout: 600000, retries: process.env.CI ? 1 : 0 },
+  mochaOpts: { ui: 'bdd', timeout: 600000, retries: 0 }, // Отключены retry для отладки
   connectionRetryTimeout: 600000, // 🔍 DEBUG: 10 минут для диагностики
   connectionRetryCount: 1, // 🔍 DEBUG: Только одна попытка для более быстрой диагностики
   hostname: resolvedHostname,
