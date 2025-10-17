@@ -107,14 +107,32 @@ run_tests:
     echo "Verifying system readiness..."
     adb shell pm list packages > /dev/null 2>&1 || echo "WARNING: Package Manager not fully ready"
     
-    # Download APK
+    # Download APK (use API endpoint to ensure auth works in CI)
     echo "Downloading APK..."
     mkdir -p src/apps
-    curl -f -L -H "JOB-TOKEN: $CI_JOB_TOKEN" -o src/apps/app.apk "$APK_URL"
+    PACKAGE_NAME="whiteswan-app"
+    PACKAGE_VERSION="1.0.0"
+    API_APK_URL="$CI_SERVER_URL/api/v4/projects/$CI_PROJECT_ID/packages/generic/$PACKAGE_NAME/$PACKAGE_VERSION/app.apk"
+    echo "Primary API URL: $API_APK_URL"
+    # Try primary (API) URL with JOB-TOKEN header
+    if ! curl -f -L -D apk_headers.txt -H "JOB-TOKEN: $CI_JOB_TOKEN" -o src/apps/app.apk "$API_APK_URL"; then
+      echo "Primary download failed (API endpoint). Trying pretty path with header..."
+      if ! curl -f -L -D apk_headers.txt -H "JOB-TOKEN: $CI_JOB_TOKEN" -o src/apps/app.apk "$APK_URL"; then
+        echo "Pretty path download failed. Trying API URL with ?job_token param..."
+        if ! curl -f -L -D apk_headers.txt -o src/apps/app.apk "${API_APK_URL}?job_token=${CI_JOB_TOKEN}"; then
+          echo "All download attempts failed. Response headers (last attempt):"; cat apk_headers.txt || true; exit 1
+        fi
+      fi
+    fi
     SIZE=$(stat -c %s src/apps/app.apk 2>/dev/null || ls -l src/apps/app.apk | awk '{print $5}')
     echo "Size: ${SIZE} bytes"
-    if [ "${SIZE}" -lt 1048576 ]; then echo "ERROR: Downloaded file is <1MB. Looks like not a real APK (maybe login page)."; head -n 5 src/apps/app.apk; exit 1; fi
-    if head -n 1 src/apps/app.apk | grep -qi "<!DOCTYPE"; then echo "ERROR: Received HTML instead of APK (auth issue)."; exit 1; fi
+    file --mime-type src/apps/app.apk 2>/dev/null || echo "(file command not available)"
+    head -n 1 src/apps/app.apk | head -c 100 | sed 's/</\n</g' | head -n 3 || true
+    if [ "${SIZE}" -lt 1048576 ]; then echo "ERROR: Downloaded file is <1MB. Looks like not a real APK (maybe login page). Headers:"; cat apk_headers.txt || true; head -n 20 src/apps/app.apk; exit 1; fi
+    if head -n 1 src/apps/app.apk | grep -qi "<!DOCTYPE"; then echo "ERROR: Received HTML instead of APK (auth issue). Headers:"; cat apk_headers.txt || true; exit 1; fi
+    # Quick APK structure sanity (ZIP magic PK) check
+    if ! head -c 2 src/apps/app.apk | grep -q "PK"; then echo "ERROR: APK file does not start with ZIP magic bytes (PK)"; hexdump -C src/apps/app.apk | head -n 5; exit 1; fi
+    echo "APK download verified."
     
     # Start logcat capture in background for React Native debugging
     echo "Starting logcat capture..."
