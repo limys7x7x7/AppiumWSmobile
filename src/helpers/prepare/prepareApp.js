@@ -95,6 +95,17 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
     
     // Закрываем системный попап "Viewing full screen" если он появился
     console.log('[prepareApp] Проверяем наличие системного попапа "Got it"...');
+    
+    // ВЫВОДИМ PAGE SOURCE ДЛЯ ОТЛАДКИ
+    try {
+      const pageSource = await driver.getPageSource();
+      console.log('[prepareApp] ========== PAGE SOURCE START ==========');
+      console.log(pageSource);
+      console.log('[prepareApp] ========== PAGE SOURCE END ==========');
+    } catch (err) {
+      console.warn('[prepareApp] Не удалось получить page source:', err.message);
+    }
+    
     try {
       const gotItSelectors = [
         '~Got it',
@@ -108,6 +119,7 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
           await gotItBtn.waitForDisplayed({ timeout: 2000 });
           if (await gotItBtn.isDisplayed()) {
             console.log('[prepareApp] Найден попап "Got it", закрываем...');
+            console.log(`[prepareApp] Использован селектор: ${selector}`);
             await gotItBtn.click();
             await driver.pause(1000);
             console.log('[prepareApp] Попап закрыт успешно');
