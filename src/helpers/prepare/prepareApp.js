@@ -139,16 +139,9 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
   let actionButtonFound = false;
   if (process.env.WAIT_ACTION_BUTTON !== 'false') {
     const maxWait = Number(process.env.ACTION_BUTTON_WAIT_TIMEOUT_MS || 8000);
-    const start = Date.now();
-    while (Date.now() - start < maxWait) {
-      try {
-        if (await LoginPage.actionButton.isDisplayed()) {
-          actionButtonFound = true;
-          break;
-        }
-      } catch {}
-      await driver.pause(400);
-    }
+    console.log(`[prepareApp] Ищем actionButton (таймаут: ${maxWait}ms)...`);
+    const result = await LoginPage.findActionButton(maxWait);
+    actionButtonFound = result.found;
     if (!actionButtonFound) {
       console.warn(
         '[prepareApp] actionButton не появился за allotted timeout — пропускаю выбор окружения, но продолжаю работу',

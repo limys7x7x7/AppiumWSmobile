@@ -2,8 +2,12 @@ import BasePage from './BasePage.js';
 import { $ } from '@wdio/globals';
 
 const selectors = {
-  actionButton:
-    '//android.widget.FrameLayout[@resource-id="android:id/content"]/android.widget.FrameLayout/android.view.ViewGroup/android.view.ViewGroup/android.widget.ScrollView/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[2]/android.view.ViewGroup[2]/android.widget.ScrollView/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup/android.widget.ScrollView/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[2]',
+  actionButton: [
+    '(//android.widget.FrameLayout[@resource-id="android:id/content"]//android.widget.ScrollView[1]//android.view.ViewGroup[@clickable="true"])[1]',
+    '//android.widget.ScrollView[1]//android.view.ViewGroup[@index="1" and @clickable="true"]',
+    '-android uiautomator: new UiSelector().className("android.view.ViewGroup").clickable(true).instance(1)',
+    '-android uiautomator: new UiSelector().className("android.view.ViewGroup").instance(16)',
+  ],
   productionServerEnvironment: '//android.view.ViewGroup[@content-desc="Окружение"]',
   testServer: '~Тестовый сервер',
   complexButton:
@@ -36,8 +40,31 @@ const selectors = {
 };
 
 class LoginPage extends BasePage {
+  async findActionButton(timeout = 8000) {
+    const candidates = Array.isArray(selectors.actionButton)
+      ? selectors.actionButton
+      : [selectors.actionButton];
+    
+    for (const selector of candidates) {
+      try {
+        const element = await $(selector);
+        await element.waitForDisplayed({ timeout: 2000 });
+        if (await element.isDisplayed()) {
+          console.log(`[LoginPage] actionButton найдена селектором: ${selector}`);
+          return { found: true, selector, element };
+        }
+      } catch {}
+    }
+    return { found: false, selector: null, element: null };
+  }
+
   async tapActionButton() {
-    await this.click(this.actionButton);
+    const result = await this.findActionButton();
+    if (result.found) {
+      await result.element.click();
+    } else {
+      throw new Error('actionButton not found with any selector');
+    }
   }
   async tapProductionServerEnvironment() {
     await this.click(this.productionServerEnvironment);
