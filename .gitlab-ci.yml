@@ -62,8 +62,8 @@ run_tests:
     # Create and start emulator
     echo "Starting Android emulator..."
     if [ ! -d "$ANDROID_AVD_HOME/test.avd" ]; then
-      # Используем Pixel 7 профиль
-      echo no | avdmanager create avd -n test -k "system-images;android-36;google_apis;x86_64" --device "pixel_7" --force
+      # Используем Pixel 7 Pro профиль
+      echo no | avdmanager create avd -n test -k "system-images;android-36;google_apis;x86_64" --device "pixel_7_pro" --force
     fi
     nohup emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 4096 -gpu swiftshader_indirect -accel on -verbose > emulator.log 2>&1 &
     echo "emulator.log file info:" && ls -l emulator.log

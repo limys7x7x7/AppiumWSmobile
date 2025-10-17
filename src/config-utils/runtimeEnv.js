@@ -185,7 +185,7 @@ export function buildCapabilities({ execTimeout = 5000 } = {}) {
   const baseCaps = {
     platformName: 'Android',
     'appium:platformVersion': platformVersion,
-    // � ИСПРАВЛЕНИЕ: Используем UiAutomator2 везде (стабильнее для production APK)
+    // ИСПРАВЛЕНИЕ: Используем UiAutomator2 везде (стабильнее для production APK)
     'appium:automationName': 'UiAutomator2',
     'appium:autoGrantPermissions': true,
     'appium:ignoreHiddenApiPolicyError': true,
@@ -194,6 +194,9 @@ export function buildCapabilities({ execTimeout = 5000 } = {}) {
     'appium:udid': udid,
     'appium:newCommandTimeout': newCommandTimeout,
     'appium:adbExecTimeout': adbExecTimeout,
+    // Автоматически закрываем системные попапы/оверлеи (например "Viewing full screen")
+    'appium:autoAcceptAlerts': true,
+    'appium:autoDismissAlerts': true,
     // Отключаем keyboard capabilities - сервис settings не работает в CI эмуляторе
     // 'appium:unicodeKeyboard': process.env.FORCED_UNICODE_IME === 'true' ? true : !isReal,
     // 'appium:resetKeyboard': !isReal,
