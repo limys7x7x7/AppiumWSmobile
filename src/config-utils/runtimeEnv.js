@@ -263,6 +263,8 @@ export function buildCapabilities({ execTimeout = 5000 } = {}) {
     // Минимальный набор для CI без агрессивных "skip" и "ignore" флагов.
     // Сохраняем только uiautomator2ServerLaunchTimeout как чуть увеличенный таймаут запуска.
     baseCaps['appium:uiautomator2ServerLaunchTimeout'] = 30000;
+    // ВРЕМЕННО: отключаем проверку/переподпись APK, пока в образ не добавлены build-tools (apksigner)
+    baseCaps['appium:noSign'] = true;
   }
 
   return {
