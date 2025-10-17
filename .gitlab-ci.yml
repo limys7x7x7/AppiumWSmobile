@@ -110,10 +110,11 @@ run_tests:
     # Download APK
     echo "Downloading APK..."
     mkdir -p src/apps
-    curl -f -L -o src/apps/app.apk "$APK_URL"
+    curl -f -L -H "JOB-TOKEN: $CI_JOB_TOKEN" -o src/apps/app.apk "$APK_URL"
     SIZE=$(stat -c %s src/apps/app.apk 2>/dev/null || ls -l src/apps/app.apk | awk '{print $5}')
     echo "Size: ${SIZE} bytes"
-    if [ "${SIZE}" -lt 1024 ]; then echo "File is too small"; exit 1; fi
+    if [ "${SIZE}" -lt 1048576 ]; then echo "ERROR: Downloaded file is <1MB. Looks like not a real APK (maybe login page)."; head -n 5 src/apps/app.apk; exit 1; fi
+    if head -n 1 src/apps/app.apk | grep -qi "<!DOCTYPE"; then echo "ERROR: Received HTML instead of APK (auth issue)."; exit 1; fi
     
     # Start logcat capture in background for React Native debugging
     echo "Starting logcat capture..."
