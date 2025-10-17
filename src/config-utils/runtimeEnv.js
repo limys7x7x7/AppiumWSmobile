@@ -260,33 +260,9 @@ export function buildCapabilities({ execTimeout = 5000 } = {}) {
   }
   // Отключаем проверку логов и другие необязательные проверки для CI
   if (isCi) {
-    baseCaps['appium:skipLogcatCapture'] = true;
-    baseCaps['appium:suppressKillServer'] = true;
-    // ГЛАВНОЕ: отключаем проверки IME и настроек (сервис settings не работает)
-    baseCaps['appium:skipDeviceInitialization'] = true;
-    // ✅ УБРАЛИ: skipServerInstallation - он мешал установке UiAutomator2 инструментации
-    baseCaps['appium:ignoreUnimportantViews'] = true;
-    // 🎯 КОРНЕВАЯ ПРОБЛЕМА: cmd package НЕ РАБОТАЕТ, но pm РАБОТАЕТ! 
-    // Отключаем ВСЕ проверки связанные с package manager
-    baseCaps['appium:skipUnlock'] = true;
-    baseCaps['appium:noSign'] = true; 
-    baseCaps['appium:skipLogCapture'] = true;
-    baseCaps['appium:relaxedSecurityEnabled'] = true;
-    baseCaps['appium:ignorePermissions'] = true;
-    // 🔧 UiAutomator2 настройки для CI
-    baseCaps['appium:disableWindowAnimation'] = false;
-    baseCaps['appium:skipDeviceInitialization'] = true;
+    // Минимальный набор для CI без агрессивных "skip" и "ignore" флагов.
+    // Сохраняем только uiautomator2ServerLaunchTimeout как чуть увеличенный таймаут запуска.
     baseCaps['appium:uiautomator2ServerLaunchTimeout'] = 30000;
-    baseCaps['appium:useKeystore'] = false;
-    baseCaps['appium:allowTestPackages'] = true;
-    
-    // 🔧 UiAutomator2 настройки для стабильной работы в CI
-    // ✅ УБРАЛИ: skipServerInstallation - разрешаем нормальную установку UiAutomator2 
-    baseCaps['appium:disableIdLocatorAutocompletion'] = true;
-    baseCaps['appium:disableIdLocatorAutocompletion'] = true;
-    
-    // Отключаем клавиатурные настройки полностью
-    baseCaps['appium:dontStopAppOnReset'] = true;
   }
 
   return {

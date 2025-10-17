@@ -2,20 +2,13 @@ import BasePage from './BasePage.js';
 import { $ } from '@wdio/globals';
 
 const selectors = {
-  // Переупорядочено: сначала наиболее специфичные селекторы для actionButton (иконка настроек),
-  // затем менее надежные. Убраны или перемещены двусмысленные индексные селекторы в конец.
   actionButton: [
-    // Глубокий XPath из инспектора Android 16 (самый точный)
-    '//android.widget.FrameLayout[@resource-id="android:id/content"]/android.widget.FrameLayout/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[2]/android.view.ViewGroup/android.widget.ScrollView/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup/android.widget.ScrollView/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[2]',
-    // UiSelector по instance(11) для нового положения
-    '-android uiautomator: new UiSelector().className("android.view.ViewGroup").instance(11)',
-    // Альтернативный UiSelector: clickable viewgroup, более общий
-    '-android uiautomator: new UiSelector().className("android.view.ViewGroup").clickable(true).instance(1)',
-    // Дополнительный UiSelector (старое положение / возможный дрейф)
-    '-android uiautomator: new UiSelector().className("android.view.ViewGroup").instance(16)',
-    // Менее надёжные XPath с индексами (используются только если все выше не сработали)
     '(//android.widget.FrameLayout[@resource-id="android:id/content"]//android.widget.ScrollView[1]//android.view.ViewGroup[@clickable="true"])[1]',
     '//android.widget.ScrollView[1]//android.view.ViewGroup[@index="1" and @clickable="true"]',
+    '-android uiautomator: new UiSelector().className("android.view.ViewGroup").instance(11)',
+    '//android.widget.FrameLayout[@resource-id="android:id/content"]/android.widget.FrameLayout/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[2]/android.view.ViewGroup/android.widget.ScrollView/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup/android.widget.ScrollView/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[2]',
+    '-android uiautomator: new UiSelector().className("android.view.ViewGroup").clickable(true).instance(1)',
+    '-android uiautomator: new UiSelector().className("android.view.ViewGroup").instance(16)',
   ],
   productionServerEnvironment: '//android.view.ViewGroup[@content-desc="Окружение"]',
   testServer: '~Тестовый сервер',
@@ -49,166 +42,30 @@ const selectors = {
 };
 
 class LoginPage extends BasePage {
-  /**
-   * Поиск actionButton с учётом общего таймаута. Перебирает селекторы пока не истечёт timeout.
-   * Возвращает первый отображаемый элемент.
-   */
   async findActionButton(timeout = 8000) {
-    const candidates = Array.isArray(selectors.actionButton) ? selectors.actionButton : [selectors.actionButton];
-    const start = Date.now();
-    const pollInterval = 400; // Интервал между циклами
-    let lastError;
-    // Region heuristic: ожидаем, что иконка настроек находится в верхней правой трети экрана.
-    // Можно настроить через ENV: ACTION_BTN_TOP_MAX_RATIO, ACTION_BTN_LEFT_MIN_RATIO.
-    const windowSize = await browser.getWindowSize();
-    const topMaxRatio = Number(process.env.ACTION_BTN_TOP_MAX_RATIO || 0.45); // верхняя зона (45% высоты)
-    const leftMinRatio = Number(process.env.ACTION_BTN_LEFT_MIN_RATIO || 0.55); // правая зона (элемент X > 55% ширины)
-    const expectedRegion = {
-      top: Math.round(windowSize.height * topMaxRatio),
-      left: Math.round(windowSize.width * leftMinRatio),
-    };
-    const allowRegionSkip = process.env.ACTION_BTN_REGION_STRICT === 'true';
-    const logRegion = process.env.ACTION_BTN_REGION_LOG !== 'false';
-    if (logRegion) {
-      console.log(`[LoginPage] Region heuristic: top<=${expectedRegion.top}, x>=${expectedRegion.left} (screen w=${windowSize.width}, h=${windowSize.height}) strict=${allowRegionSkip}`);
-    }
-    while (Date.now() - start < timeout) {
-      for (const selector of candidates) {
-        try {
-          const element = await $(selector);
-          // Небольшой индивидуальный wait — не превышающий оставшееся время
-          const remaining = Math.max(500, timeout - (Date.now() - start));
-          await element.waitForDisplayed({ timeout: Math.min(1500, remaining) });
-          if (await element.isDisplayed()) {
-            // Region filter
-            let passedRegion = true;
-            try {
-              const loc = await element.getLocation();
-              const size = await element.getSize();
-              const centerX = loc.x + size.width / 2;
-              const centerY = loc.y + size.height / 2;
-              passedRegion = centerY <= expectedRegion.top && centerX >= expectedRegion.left;
-              if (logRegion) {
-                console.log(`[LoginPage] Candidate selector=${selector} bounds={x:${loc.x},y:${loc.y},w:${size.width},h:${size.height},cx:${centerX.toFixed(0)},cy:${centerY.toFixed(0)}} regionPass=${passedRegion}`);
-              }
-            } catch (geoErr) {
-              console.warn('[LoginPage] Не удалось получить геометрию элемента для region heuristic:', geoErr.message);
-            }
-            if (!passedRegion && allowRegionSkip) {
-              console.log(`[LoginPage] Пропускаем элемент по селектору ${selector} — вышел за пределы ожидаемой области`);
-              continue;
-            }
-            console.log(`[LoginPage] actionButton найдена селектором: ${selector} (regionPass=${passedRegion})`);
-            return { found: true, selector, element, regionPass: passedRegion };
-          }
-        } catch (e) {
-          lastError = e;
+    const candidates = Array.isArray(selectors.actionButton)
+      ? selectors.actionButton
+      : [selectors.actionButton];
+    
+    for (const selector of candidates) {
+      try {
+        const element = await $(selector);
+        await element.waitForDisplayed({ timeout: 2000 });
+        if (await element.isDisplayed()) {
+          console.log(`[LoginPage] actionButton найдена селектором: ${selector}`);
+          return { found: true, selector, element };
         }
-      }
-      await browser.pause(pollInterval);
-    }
-    if (lastError) {
-      console.log('[LoginPage] Последняя ошибка поиска actionButton:', lastError.message);
+      } catch {}
     }
     return { found: false, selector: null, element: null };
   }
 
-  /**
-   * Кликает по actionButton и валидирует, что меню настроек открылось (появилось окружение).
-   * Если меню не открылось, пробует альтернативные сценарии (повторный клик, клик по координатам).
-   */
-  async tapActionButton(options = {}) {
-    const {
-      verifyEnvironment = true,
-      postClickWait = process.env.CI ? 2500 : 1500,
-      maxAttempts = 2,
-      regionStrictRetryRelax = true, // если строгость региона мешает найти — ослабим на повторе
-    } = options;
-
-    let attempt = 0;
-    while (attempt < maxAttempts) {
-      attempt++;
-      const result = await this.findActionButton();
-      if (!result.found) {
-        throw new Error('actionButton not found with any selector');
-      }
-      console.log(`[LoginPage] Кликаем actionButton (attempt=${attempt})...`);
-      try {
-        await result.element.click();
-      } catch (e) {
-        console.warn('[LoginPage] Обычный click не удался, пробуем tap через координаты:', e.message);
-        await this.clickByCenter(result.element);
-      }
-      await browser.pause(postClickWait);
-      if (!verifyEnvironment) return;
-      const opened = await this.isEnvironmentMenuVisible();
-      if (opened) {
-        console.log('[LoginPage] Меню настроек успешно открыто');
-        return;
-      } else {
-        console.warn(`[LoginPage] Меню не открылось после attempt=${attempt}.`);
-        if (attempt < maxAttempts) {
-          console.log('[LoginPage] Пытаемся найти и кликнуть actionButton ещё раз...');
-          // Если регион был strict и элемент не прошёл — отключим строгий пропуск на следующем поиске.
-          if (regionStrictRetryRelax && process.env.ACTION_BTN_REGION_STRICT === 'true') {
-            console.log('[LoginPage] Ослабляем region strict (ACTION_BTN_REGION_STRICT=false) для следующей попытки');
-            process.env.ACTION_BTN_REGION_STRICT = 'false';
-          }
-        } else {
-          // Завершающий дамп
-          await this.debugDumpAfterFailedActionButton();
-        }
-      }
-    }
-    throw new Error('Меню настроек не открылось после клика actionButton');
-  }
-
-  async clickByCenter(element) {
-    try {
-      const location = await element.getLocation();
-      const size = await element.getSize();
-      const x = Math.round(location.x + size.width / 2);
-      const y = Math.round(location.y + size.height / 2);
-      await browser.performActions([
-        {
-          type: 'pointer',
-          id: 'finger1',
-          parameters: { pointerType: 'touch' },
-          actions: [
-            { type: 'pointerMove', duration: 0, x, y },
-            { type: 'pointerDown', button: 0 },
-            { type: 'pause', duration: 120 },
-            { type: 'pointerUp', button: 0 },
-          ],
-        },
-      ]);
-      await browser.releaseActions();
-    } catch (e) {
-      console.warn('[LoginPage] Ошибка при клике по координатам actionButton:', e.message);
-    }
-  }
-
-  async isEnvironmentMenuVisible(timeout = 1500) {
-    try {
-      const el = await $(selectors.productionServerEnvironment);
-      await el.waitForDisplayed({ timeout });
-      return await el.isDisplayed();
-    } catch {
-      return false;
-    }
-  }
-
-  async debugDumpAfterFailedActionButton() {
-    try {
-      if (process.env.CI) {
-        console.log('[LoginPage] DEBUG: Делаем pageSource и screenshot после неудачного открытия меню настроек');
-        const xml = await browser.getPageSource();
-        if (!process.env.QUIET_UI_XML) console.log(xml);
-        const png = await browser.takeScreenshot();
-        console.log(`[LoginPage] DEBUG: Скриншот (base64 длина=${png.length})`);
-      }
-    } catch (e) {
-      console.warn('[LoginPage] Не удалось выполнить debugDumpAfterFailedActionButton:', e.message);
+  async tapActionButton() {
+    const result = await this.findActionButton();
+    if (result.found) {
+      await result.element.click();
+    } else {
+      throw new Error('actionButton not found with any selector');
     }
   }
   async tapProductionServerEnvironment() {

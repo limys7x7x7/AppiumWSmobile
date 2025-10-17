@@ -10,7 +10,7 @@ const LOCAL_APPIUM_CANDIDATE = (() => {
 export const getAppPackage = (fallback = 'com.fin.whiteswan') =>
   process.env.APP_PACKAGE || fallback;
 
-export const getAppiumPort = (defaultPort = 4724) => Number(process.env.APPIUM_PORT || defaultPort);
+export const getAppiumPort = (defaultPort = 4723) => Number(process.env.APPIUM_PORT || defaultPort);
 
 export const getAppiumProbeHost = (defaultHost = 'localhost') =>
   process.env.APPIUM_HOST || defaultHost;

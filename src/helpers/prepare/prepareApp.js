@@ -11,8 +11,6 @@ import {
   parseAcceptableActivities,
   normalizeActivity,
 } from '../../config-utils/activity.js';
-import fs from 'fs';
-import path from 'path';
 
 export async function prepareApp(driver, LoginPage, attachScreenshot) {
   const initialPause = Number(process.env.PREPARE_APP_INITIAL_PAUSE_MS || 1000);
@@ -159,42 +157,14 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
 
   if (shouldSetupEnvironment) {
     await runStep('Открыть настройки', async () => {
-      await LoginPage.tapActionButton({ verifyEnvironment: false });
-      // Debug: дамп page source только в CI (оставляем исходное поведение без дополнительных проверок)
+      await LoginPage.tapActionButton();
+      // Debug: дамп page source только в CI
       if (process.env.CI) {
         await driver.pause(1500);
         const pageSource = await driver.getPageSource();
         console.log('[prepareApp] ===== PAGE SOURCE ПОСЛЕ КЛИКА actionButton (CI DEBUG) =====');
         console.log(pageSource);
         console.log('[prepareApp] ===== КОНЕЦ PAGE SOURCE =====');
-        // Persist to file for offline analysis
-        try {
-          const debugDir = path.resolve(process.cwd(), 'appium-debug');
-          if (!fs.existsSync(debugDir)) fs.mkdirSync(debugDir, { recursive: true });
-          const ts = new Date().toISOString().replace(/[:.]/g, '-');
-          const filePath = path.join(debugDir, `actionButton-after-click-${ts}.xml`);
-          fs.writeFileSync(filePath, pageSource, 'utf8');
-          console.log(`[prepareApp] PageSource сохранён: ${filePath}`);
-        } catch (e) {
-          console.warn('[prepareApp] Не удалось сохранить PageSource в файл:', e.message);
-        }
-        // Дополнительный дамп при включённом EXTRA_ACTION_BUTTON_DUMP
-        if (process.env.EXTRA_ACTION_BUTTON_DUMP === 'true') {
-          const extraSource = await driver.getPageSource();
-          console.log('[prepareApp] ===== EXTRA PAGE SOURCE (EXTRA_ACTION_BUTTON_DUMP) =====');
-          console.log(extraSource);
-          console.log('[prepareApp] ===== КОНЕЦ EXTRA PAGE SOURCE =====');
-          try {
-            const debugDir = path.resolve(process.cwd(), 'appium-debug');
-            if (!fs.existsSync(debugDir)) fs.mkdirSync(debugDir, { recursive: true });
-            const ts2 = new Date().toISOString().replace(/[:.]/g, '-');
-            const extraPath = path.join(debugDir, `actionButton-extra-${ts2}.xml`);
-            fs.writeFileSync(extraPath, extraSource, 'utf8');
-            console.log(`[prepareApp] EXTRA PageSource сохранён: ${extraPath}`);
-          } catch (e) {
-            console.warn('[prepareApp] Не удалось сохранить EXTRA PageSource в файл:', e.message);
-          }
-        }
       }
     });
     await runStep('Нажать на Продакшн сервер', async () => {
