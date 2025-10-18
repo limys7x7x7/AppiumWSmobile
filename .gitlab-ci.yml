@@ -8,7 +8,8 @@ variables:
 stages:
   - test
   - deploy  # Для публикации Allure отчёта
-  - manual_build  # Ручные задачи (сборка образа) в самом конце
+  - manual_apk   # Ручная загрузка/публикация APK (перед сборкой образа)
+  - manual_build # Ручные задачи (сборка образа) в самом конце
 
 workflow:
   rules:
@@ -210,7 +211,7 @@ pages:
 # 2. Он скачает APK из GitHub и загрузит в ваш GitLab Registry
 # 3. Возьмёшь ссылку из лога и заменишь переменную APK_URL на внутреннюю
 store_apk_internal:
-  stage: deploy
+  stage: manual_apk
   image: curlimages/curl:latest
   when: manual
   tags:
