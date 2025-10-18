@@ -29,11 +29,19 @@ ENV PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-too
 # Accept SDK licenses
 RUN yes | sdkmanager --licenses > /dev/null 2>&1 || true
 
-# Install Android API 34 (Android 14) and API 36 (Android 16) system images and tools
-RUN sdkmanager "system-images;android-34;google_apis;x86_64" \
-                "system-images;android-36;google_apis;x86_64" \
-                "platform-tools" \
-                "emulator"
+# Install Android API 36 (Android 16) system image and tools only (dropped 34)
+RUN sdkmanager \
+    "platform-tools" \
+    "emulator" \
+    "platforms;android-36" \
+    "build-tools;34.0.0" \
+    "system-images;android-36;google_apis;x86_64"
+
+# Verify apksigner presence (provided by build-tools)
+RUN ls -1 /app/.android/build-tools/*/apksigner || echo "apksigner not found"
+
+# Add build-tools to PATH (wildcard for version installed)
+ENV PATH=$PATH:$ANDROID_HOME/build-tools/34.0.0
 
 # Check emulator binary
 RUN ls -l /app/.android/emulator/emulator || echo "Emulator binary not found!"

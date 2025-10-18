@@ -264,7 +264,10 @@ export function buildCapabilities({ execTimeout = 5000 } = {}) {
     // Сохраняем только uiautomator2ServerLaunchTimeout как чуть увеличенный таймаут запуска.
     baseCaps['appium:uiautomator2ServerLaunchTimeout'] = 30000;
     // ВРЕМЕННО: отключаем проверку/переподпись APK, пока в образ не добавлены build-tools (apksigner)
-    baseCaps['appium:noSign'] = true;
+    // Теперь условно — можно отключить установив APPIUM_FORCE_NOSIGN=false
+    if (process.env.APPIUM_FORCE_NOSIGN !== 'false') {
+      baseCaps['appium:noSign'] = true;
+    }
   }
 
   return {
