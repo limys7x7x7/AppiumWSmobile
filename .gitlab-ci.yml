@@ -48,8 +48,7 @@ run_tests:
     # Set Android paths to use image paths (not local)
     export ANDROID_HOME=/app/.android
     export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator
-    mkdir -p .android/avd
-    export ANDROID_AVD_HOME=$CI_PROJECT_DIR/.android/avd
+      export ANDROID_AVD_HOME=$HOME/.android/avd
     export APPIUM_HOME=/app/.appium-home
     
     echo "--- DIAGNOSTICS BEFORE TESTS ---"
@@ -68,7 +67,10 @@ run_tests:
       echo no | avdmanager create avd -n test -k "system-images;android-36;google_apis;x86_64" --device "pixel_7_pro" --force
     fi
     nohup emulator -avd test -no-window -no-audio -no-boot-anim -memory 4096 -partition-size 4096 -gpu swiftshader_indirect -accel on -verbose > emulator.log 2>&1 &
-    ls -l emulator.log || true
+    echo "emulator.log file info:" && ls -l emulator.log
+    echo "emulator.log content (first 40 lines):" && head -40 emulator.log || echo "No emulator.log content"
+    echo "Checking KVM status in emulator.log..."
+    grep -i kvm emulator.log || echo "KVM status not found in emulator.log"
     adb wait-for-device
     timeout_reached=false
     for i in $(seq 1 120); do # максимум 10 минут ожидания
@@ -78,6 +80,8 @@ run_tests:
       anim_status=$(adb shell getprop init.svc.bootanim 2>/dev/null || echo "")
       echo "adb shell getprop sys.boot_completed: $boot_status"
       echo "adb shell getprop init.svc.bootanim: $anim_status"
+      echo "Current emulator.log (last 20 lines):"
+      tail -20 emulator.log || echo "No emulator.log content"
       if [ "$boot_status" = "1" ] || [ "$anim_status" = "stopped" ]; then
         echo "System fully booted!"
         break

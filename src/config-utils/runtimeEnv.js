@@ -265,6 +265,12 @@ export function buildCapabilities({ execTimeout = 5000 } = {}) {
     baseCaps['appium:uiautomator2ServerLaunchTimeout'] = 30000;
   }
 
+  // Отключаем вообще захват logcat, чтобы убрать шум (строки mapper.ranchu и пр.)
+  // Можно вернуть включение, установив DISABLE_LOGCAT_CAPTURE=false.
+  if (process.env.DISABLE_LOGCAT_CAPTURE !== 'false') {
+    baseCaps['appium:skipLogcatCapture'] = true;
+  }
+
   return {
     caps: baseCaps,
     meta: {
