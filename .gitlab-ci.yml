@@ -135,20 +135,10 @@ run_tests:
     # Quick APK structure sanity (ZIP magic PK) check
     if ! head -c 2 src/apps/app.apk | grep -q "PK"; then echo "ERROR: APK file does not start with ZIP magic bytes (PK)"; hexdump -C src/apps/app.apk | head -n 5; exit 1; fi
     echo "APK download verified."
-    
-    # Start logcat capture in background for React Native debugging
-    echo "Starting logcat capture..."
-    adb logcat -c  # Clear existing logs
-    adb logcat -v time ReactNative:V ReactNativeJS:V chromium:V *:E > react_native.log 2>&1 &
-    LOGCAT_PID=$!
-    echo "Logcat running with PID: $LOGCAT_PID"
-    
     echo "Emulator setup complete"
-    
     # Install project dependencies
     echo "Installing project dependencies..."
     npm install --omit=optional --no-audit --no-fund
-    
     # Verify critical dependencies
     echo "Verifying installation..."
     ls -la node_modules/@wdio/allure-reporter/ || echo "WARNING: allure-reporter not found"
@@ -160,14 +150,7 @@ run_tests:
     - npm run test:ci || true
 
   after_script:
-    # Output React Native logs for debugging
-    - echo "=== React Native Logcat (last 200 lines) ==="
-    - tail -n 200 react_native.log || echo "No React Native logs found"
-    
-    # Kill logcat process
-    - kill $LOGCAT_PID 2>/dev/null || true
-    
-    # Kill emulator gracefully
+    # Завершение работы эмулятора (логcat не запускался, поэтому нет вывода и kill PID)
     - adb -s emulator-5554 emu kill || true
     - killall -9 emulator || true
     - killall -9 qemu-system-x86_64-headless || true
@@ -176,7 +159,6 @@ run_tests:
     when: always
     paths:
       - allure-results/
-      - react_native.log
       - emulator.log
       - allure-report/
       - emulator.log
