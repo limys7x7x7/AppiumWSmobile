@@ -11,6 +11,9 @@ RUN apt-get update && apt-get install -y \
     kmod \
     cpu-checker \
     procps \
+    psmisc \
+    xvfb \
+    file \
     && rm -rf /var/lib/apt/lists/*
 
 # Set working directory
@@ -55,14 +58,20 @@ RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | b
     nvm use $NODE_VERSION && \
     nvm alias default $NODE_VERSION
 
-# Make node, npm, npx globally available
-RUN ln -s /root/.nvm/versions/node/v$NODE_VERSION.*/bin/node /usr/local/bin/node && \
-    ln -s /root/.nvm/versions/node/v$NODE_VERSION.*/bin/npm /usr/local/bin/npm && \
-    ln -s /root/.nvm/versions/node/v$NODE_VERSION.*/bin/npx /usr/local/bin/npx
+## Make node, npm, npx globally available
+# NOTE: Wildcards in PATH/env are not expanded at runtime, causing `which appium` to fail in CI.
+# We resolve the actual installed Node directory dynamically and symlink binaries.
+RUN NODE_INSTALLED_DIR=$(find /root/.nvm/versions/node -maxdepth 1 -type d -name "v${NODE_VERSION}.*" | head -n1) && \
+    echo "Resolved Node install dir: $NODE_INSTALLED_DIR" && \
+    ln -s "$NODE_INSTALLED_DIR/bin/node" /usr/local/bin/node && \
+    ln -s "$NODE_INSTALLED_DIR/bin/npm" /usr/local/bin/npm && \
+    ln -s "$NODE_INSTALLED_DIR/bin/npx" /usr/local/bin/npx
 
-# Set Node path
+# Set Node path (prepend /usr/local/bin and resolved Node directory)
 ENV NVM_DIR=/root/.nvm
-ENV PATH=$NVM_DIR/versions/node/v$NODE_VERSION.*/bin:$PATH
+RUN NODE_RESOLVED=$(find /root/.nvm/versions/node -maxdepth 1 -type d -name "v${NODE_VERSION}.*" | head -n1) && echo "NODE_RESOLVED=$NODE_RESOLVED" > /tmp/node_path && cat /tmp/node_path
+ENV NODE_RESOLVED_DIR=$(grep NODE_RESOLVED /tmp/node_path | cut -d'=' -f2)
+ENV PATH=/usr/local/bin:$NODE_RESOLVED_DIR/bin:$PATH
 
 # Set Appium home (локальный путь)
 ENV APPIUM_HOME=/app/.appium-home
@@ -70,10 +79,11 @@ RUN mkdir -p /app/.appium-home
 
 # Pre-install global Appium (optional, for faster CI runs)
 # This will be available system-wide even when project is mounted
-RUN npm install -g appium@3.1.0
+RUN npm install -g appium@3.1.0 && \
+    NODE_INSTALLED_DIR=$(find /root/.nvm/versions/node -maxdepth 1 -type d -name "v${NODE_VERSION}.*" | head -n1) && \
+    ln -s "$NODE_INSTALLED_DIR/bin/appium" /usr/local/bin/appium || echo "Appium global symlink failed"
 
-# Update PATH to include global npm binaries
-ENV PATH=/root/.nvm/versions/node/v20.*/bin:$PATH
+# (PATH уже установлен выше через NODE_RESOLVED_DIR; удаляем wildcard, чтобы не путать диагностику)
 
 # Install UiAutomator2 driver using npx
 RUN npx appium driver install uiautomator2@5.0.5
