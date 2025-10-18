@@ -2,10 +2,11 @@
 import { browser } from '@wdio/globals';
 
 const DEFAULT_OPTIONS = {
-  maxAttempts: 10,
-  pauseBetween: 500,
-  debug: false,
-  timeout: 3000,
+  maxAttempts: 10,          // Максимум попыток прокрутки
+  pauseBetween: 500,        // Пауза между свайпами
+  debug: false,             // Режим отладки
+  timeout: 3000,            // Таймаут для waitForExist/waitForDisplayed
+  quickCheckTimeout: 500,   // 🔧 Быстрая проверка наличия элемента (вместо 1000ms)
 };
 
 class ScrollHelper {
@@ -119,21 +120,28 @@ class ScrollHelper {
   static async scrollToElement(selector, direction = 'down', options = {}) {
     const opts = { ...DEFAULT_OPTIONS, ...options };
     this.log(`Starting scroll to element: ${selector} in direction ${direction}`, opts.debug);
+    
+    // 🔧 Быстрая проверка: элемент уже на экране?
     try {
       const element = await $(selector);
-      await element.waitForExist({ timeout: 1000 });
+      // Используем короткий timeout для быстрой проверки
+      await element.waitForExist({ timeout: opts.quickCheckTimeout, interval: opts.quickCheckTimeout });
       if (await element.isDisplayed()) {
         this.log(`Element already visible: ${selector}`, opts.debug);
         return true;
       }
     } catch {}
+    
+    // Прокручиваем экран до maxAttempts раз
     for (let i = 0; i < opts.maxAttempts; i++) {
       try {
         await this.performSwipe(direction, opts.debug);
         await browser.pause(opts.pauseBetween);
+        
+        // 🔧 Быстрая проверка после каждого свайпа
         try {
           const element = await $(selector);
-          await element.waitForExist({ timeout: 1000 });
+          await element.waitForExist({ timeout: opts.quickCheckTimeout, interval: opts.quickCheckTimeout });
           if (await element.isDisplayed()) {
             this.log(`Element found after ${i + 1} swipes: ${selector}`, opts.debug);
             return true;
@@ -152,15 +160,20 @@ class ScrollHelper {
   static async scrollAndClick(selector, direction = 'down', options = {}) {
     const opts = { ...DEFAULT_OPTIONS, ...options };
     this.log(`Starting scroll and click: ${selector}`, opts.debug);
+    
+    // Сначала пытаемся найти элемент с прокруткой
     const found = await this.scrollToElement(selector, direction, opts);
     if (!found) {
       this.log(`Cannot click - element not found: ${selector}`, opts.debug);
       return false;
     }
+    
+    // 🔧 Элемент найден, кликаем с коротким timeout
     try {
       const element = await $(selector);
-      await element.waitForExist({ timeout: opts.timeout });
-      await element.waitForDisplayed({ timeout: opts.timeout });
+      // Используем короткий timeout т.к. элемент уже найден выше
+      await element.waitForExist({ timeout: 1000, interval: 500 });
+      await element.waitForDisplayed({ timeout: 1000, interval: 500 });
       await element.click();
       this.log(`Successfully clicked element: ${selector}`, opts.debug);
       return true;

@@ -108,6 +108,11 @@ export const config = {
   maxInstances: 1,
   capabilities: [generatedCaps],
   logLevel: process.env.LOG_LEVEL || 'info',
+  
+  // 🔧 Настройки для уменьшения количества повторных попыток поиска элементов
+  waitforTimeout: 10000,    // Глобальный таймаут для waitFor* методов (10 сек)
+  waitforInterval: 1000,    // Интервал между попытками (1 сек вместо 500ms по умолчанию)
+  
   framework: 'mocha',
   services: useExternalAppium ? [] : [
     [
@@ -120,7 +125,7 @@ export const config = {
           basePath: '/',
           port: resolvedAppiumPort,
           useDrivers: 'uiautomator2',
-          logLevel: 'debug',
+          logLevel: 'info',  // 🔧 Изменено с 'debug' на 'info' для уменьшения логов
           logTimestamp: true,
           debugLogSpacing: true
         }

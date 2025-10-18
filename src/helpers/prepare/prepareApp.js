@@ -97,25 +97,33 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
     console.log('[prepareApp] Проверяем наличие системного попапа "Got it"...');
     try {
       const gotItSelectors = [
-        '//*[@text="Got it"]',
         '//android.widget.Button[@text="Got it"]',
+        '//*[@text="Got it"]',
         '~Got it',
       ];
+      let popupFound = false;
+      // 🔧 Используем короткий timeout (500ms) для быстрой проверки
       for (const selector of gotItSelectors) {
         try {
           const gotItBtn = await $(selector);
-          await gotItBtn.waitForDisplayed({ timeout: 2000 });
+          await gotItBtn.waitForDisplayed({ timeout: 500, interval: 500 });
           if (await gotItBtn.isDisplayed()) {
             console.log('[prepareApp] Найден попап "Got it", закрываем...');
             await gotItBtn.click();
             await driver.pause(1000);
             console.log('[prepareApp] Попап закрыт успешно');
+            popupFound = true;
             break;
           }
-        } catch {}
+        } catch {
+          // Элемент не найден с этим селектором, пробуем следующий
+        }
+      }
+      if (!popupFound) {
+        console.log('[prepareApp] Попап "Got it" не найден (возможно не появился)');
       }
     } catch (err) {
-      console.log('[prepareApp] Попап "Got it" не найден или уже закрыт');
+      console.log('[prepareApp] Ошибка при проверке попапа "Got it":', err.message);
     }
     
     console.log('[prepareApp] Ищем кнопку "Начать" с увеличенным таймаутом...');
