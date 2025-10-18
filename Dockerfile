@@ -67,11 +67,9 @@ RUN NODE_INSTALLED_DIR=$(find /root/.nvm/versions/node -maxdepth 1 -type d -name
     ln -s "$NODE_INSTALLED_DIR/bin/npm" /usr/local/bin/npm && \
     ln -s "$NODE_INSTALLED_DIR/bin/npx" /usr/local/bin/npx
 
-# Set Node path (prepend /usr/local/bin and resolved Node directory)
+# Set Node path (простой вариант: используем /usr/local/bin, где уже есть симлинки node/npm/npx/appium)
 ENV NVM_DIR=/root/.nvm
-RUN NODE_RESOLVED=$(find /root/.nvm/versions/node -maxdepth 1 -type d -name "v${NODE_VERSION}.*" | head -n1) && echo "NODE_RESOLVED=$NODE_RESOLVED" > /tmp/node_path && cat /tmp/node_path
-ENV NODE_RESOLVED_DIR=$(grep NODE_RESOLVED /tmp/node_path | cut -d'=' -f2)
-ENV PATH=/usr/local/bin:$NODE_RESOLVED_DIR/bin:$PATH
+ENV PATH=/usr/local/bin:$PATH
 
 # Set Appium home (локальный путь)
 ENV APPIUM_HOME=/app/.appium-home
