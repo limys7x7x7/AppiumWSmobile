@@ -6,9 +6,9 @@ variables:
   NODE_VERSION: "20"
 
 stages:
-  - build_image  # Оставляем для ручного запуска при обновлении Dockerfile
   - test
   - deploy  # Для публикации Allure отчёта
+  - manual_build  # Ручные задачи (сборка образа) в самом конце
 
 workflow:
   rules:
@@ -16,7 +16,7 @@ workflow:
     - if: $CI_MERGE_REQUEST_IID
 
 build_image:
-  stage: build_image
+  stage: manual_build
   image: docker:latest
   tags:
     - android
