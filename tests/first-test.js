@@ -51,68 +51,68 @@ describe('WS mobile tests (JS)', () => {
     });
   });
 
-  // it('Авторизация владельца', async () => {
-  //   const ownerData = TestDataManager.getTestData('owner');
-  //   if (!ownerData || !('password' in ownerData))
-  //     throw new Error('Данные владельца отсутствуют или некорректны');
-  //   addTestMeta({ type: 'login', ownerData });
-  //   await prepareApp(driver, LoginPage, attachScreenshot);
-  //   await stepSS('Ввести email и пароль и нажать "Войти"', async () => {
-  //     await LoginPage.loginWithCredentials(ownerData.email, ownerData.password);
-  //   });
-  //   await stepSS('Выход из системы', async () => {
-  //     await browser.pause(5000);
-  //     await LoginPage.tapBackButton();
-  //     await browser.pause(3000);
-  //     await LoginPage.scrollToEdge('down');
-  //     await LoginPage.tapLogoutButton();
-  //   });
-  // });
+  it('Авторизация владельца', async () => {
+    const ownerData = TestDataManager.getTestData('owner');
+    if (!ownerData || !('password' in ownerData))
+      throw new Error('Данные владельца отсутствуют или некорректны');
+    addTestMeta({ type: 'login', ownerData });
+    await prepareApp(driver, LoginPage, attachScreenshot);
+    await stepSS('Ввести email и пароль и нажать "Войти"', async () => {
+      await LoginPage.loginWithCredentials(ownerData.email, ownerData.password);
+    });
+    await stepSS('Выход из системы', async () => {
+      await browser.pause(5000);
+      await LoginPage.tapBackButton();
+      await browser.pause(3000);
+      await LoginPage.scrollToEdge('down');
+      await LoginPage.tapLogoutButton();
+    });
+  });
 
-  // it('Восстановление пароля', async () => {
-  //   const ownerData = TestDataManager.getTestData('owner');
-  //   if (!ownerData || !('password' in ownerData))
-  //     throw new Error('Данные владельца отсутствуют или некорректны');
-  //   const newPassword = `Secure${faker.internet.password({ length: 12 })}!`;
-  //   let code;
-  //   ownerData.password = newPassword; // обновим временно в объекте — потом сохраним
-  //   addTestMeta({ type: 'recovery', ownerData });
-  //   await prepareApp(driver, LoginPage, attachScreenshot);
-  //   await stepSS('Нажать "Забыли пароль?"', async () => {
-  //     await LoginPage.tapForgotPasswordLink();
-  //   });
-  //   await stepSS('Ввести email', async () => {
-  //     await LoginPage.setEmailForgot(ownerData.email);
-  //   });
-  //   await stepSS('Нажать "Отправить код"', async () => {
-  //     await LoginPage.tapSendCodeButton();
-  //   });
-  //   await stepSS('Ввести код из email', async () => {
-  //     code = await EmailHelper.getWaitEmailCode(ownerData.email, 'recovery');
-  //     await LoginPage.setVerificationCode(code);
-  //   });
-  //   await stepSS('Ввести новый пароль', async () => {
-  //     await LoginPage.setNewPassword(ownerData.password);
-  //   });
-  //   await stepSS('Подтвердить новый пароль', async () => {
-  //     await LoginPage.setConfirmNewPassword(ownerData.password);
-  //   });
-  //   await stepSS('Нажать "Сохранить"', async () => {
-  //     await LoginPage.scrollToEdge('up');
-  //     await LoginPage.tapSaveButton();
-  //   });
-  //   TestDataManager.updateOwnerPassword(newPassword);
-  //   await stepSS('Проверить авторизацию с новым паролем', async () => {
-  //     await LoginPage.loginWithCredentials(ownerData.email, ownerData.password);
-  //   });
-  //   await stepSS('Выход из системы', async () => {
-  //     await browser.pause(5000);
-  //     await LoginPage.tapBackButton();
-  //     await browser.pause(3000);
-  //     await LoginPage.scrollToEdge('up');
-  //     await LoginPage.tapLogoutButton();
-  //   });
-  // });
+  it('Восстановление пароля', async () => {
+    const ownerData = TestDataManager.getTestData('owner');
+    if (!ownerData || !('password' in ownerData))
+      throw new Error('Данные владельца отсутствуют или некорректны');
+    const newPassword = `Secure${faker.internet.password({ length: 12 })}!`;
+    let code;
+    ownerData.password = newPassword; // обновим временно в объекте — потом сохраним
+    addTestMeta({ type: 'recovery', ownerData });
+    await prepareApp(driver, LoginPage, attachScreenshot);
+    await stepSS('Нажать "Забыли пароль?"', async () => {
+      await LoginPage.tapForgotPasswordLink();
+    });
+    await stepSS('Ввести email', async () => {
+      await LoginPage.setEmailForgot(ownerData.email);
+    });
+    await stepSS('Нажать "Отправить код"', async () => {
+      await LoginPage.tapSendCodeButton();
+    });
+    await stepSS('Ввести код из email', async () => {
+      code = await EmailHelper.getWaitEmailCode(ownerData.email, 'recovery');
+      await LoginPage.setVerificationCode(code);
+    });
+    await stepSS('Ввести новый пароль', async () => {
+      await LoginPage.setNewPassword(ownerData.password);
+    });
+    await stepSS('Подтвердить новый пароль', async () => {
+      await LoginPage.setConfirmNewPassword(ownerData.password);
+    });
+    await stepSS('Нажать "Сохранить"', async () => {
+      await LoginPage.scrollToEdge('up');
+      await LoginPage.tapSaveButton();
+    });
+    TestDataManager.updateOwnerPassword(newPassword);
+    await stepSS('Проверить авторизацию с новым паролем', async () => {
+      await LoginPage.loginWithCredentials(ownerData.email, ownerData.password);
+    });
+    await stepSS('Выход из системы', async () => {
+      await browser.pause(5000);
+      await LoginPage.tapBackButton();
+      await browser.pause(3000);
+      await LoginPage.scrollToEdge('up');
+      await LoginPage.tapLogoutButton();
+    });
+  });
 
   // it('Создание банковского счета', async () => {
   //   const ownerData = TestDataManager.getTestData('owner');
