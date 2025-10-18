@@ -166,46 +166,37 @@ pages:
     - run_tests
   when: always  # Запускать всегда, даже если тесты упали
   script:
-    # 🔍 ДИАГНОСТИКА: Проверка входных данных
     - echo "========================================="
-    - echo "📊 STEP 1: Checking allure-results..."
+    - echo "STEP 1: Checking allure-results..."
     - echo "========================================="
-    - ls -la allure-results/ || echo "❌ ERROR: allure-results directory not found!"
-    - echo "📁 Files in allure-results:"
+    - ls -la allure-results/ || echo "ERROR: allure-results directory not found!"
+    - echo "Files in allure-results:"
     - find allure-results -type f -name "*.json" | head -10 || echo "No JSON files found"
-    - echo "📈 Total result files:" 
+    - echo "Total result files:" 
     - find allure-results -name "*-result.json" 2>/dev/null | wc -l || echo "0"
-    
-    # Установить Java (требуется для Allure)
     - echo "========================================="
-    - echo "☕ STEP 2: Installing Java and Allure..."
+    - echo "STEP 2: Installing Java and Allure..."
     - echo "========================================="
     - apt-get update && apt-get install -y default-jre
     - java -version
-    
-    # Установить Allure CLI
     - npm install -g allure-commandline --save-dev
     - allure --version
-    
-    # Сгенерировать отчёт из allure-results
     - echo "========================================="
     - echo "🔧 STEP 3: Generating Allure report..."
     - echo "========================================="
     - allure generate allure-results --clean -o public
-    
-    # 🔍 ДИАГНОСТИКА: Проверка результата
     - echo "========================================="
-    - echo "✅ STEP 4: Verifying generated report..."
+    - echo "STEP 4: Verifying generated report..."
     - echo "========================================="
     - ls -la public/
-    - echo "📄 Checking index.html:"
-    - test -f public/index.html && echo "✅ index.html EXISTS" || (echo "❌ ERROR: index.html NOT FOUND!" && exit 1)
-    - echo "📊 Report size:"
+    - echo "Checking index.html:"
+    - test -f public/index.html && echo "✅ index.html EXISTS" || (echo "ERROR: index.html NOT FOUND!" && exit 1)
+    - echo "Report size:"
     - du -sh public/
-    - echo "📂 First 10 files in public:"
+    - echo "First 10 files in public:"
     - find public -type f | head -10
     - echo "========================================="
-    - echo "🎉 Report generation completed successfully!"
+    - echo "Report generation completed successfully!"
     - echo "========================================="
   artifacts:
     paths:
