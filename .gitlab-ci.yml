@@ -80,8 +80,6 @@ run_tests:
       anim_status=$(adb shell getprop init.svc.bootanim 2>/dev/null || echo "")
       echo "adb shell getprop sys.boot_completed: $boot_status"
       echo "adb shell getprop init.svc.bootanim: $anim_status"
-      echo "Current emulator.log (last 20 lines):"
-      tail -20 emulator.log || echo "No emulator.log content"
       if [ "$boot_status" = "1" ] || [ "$anim_status" = "stopped" ]; then
         echo "System fully booted!"
         break
