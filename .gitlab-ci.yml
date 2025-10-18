@@ -156,7 +156,6 @@ run_tests:
       - emulator.log
     expire_in: 1 week
 
-# Публикация Allure отчёта через GitLab Pages
 pages:
   stage: deploy
   tags:
@@ -164,39 +163,39 @@ pages:
   image: node:20
   dependencies:
     - run_tests
-  when: always  # Запускать всегда, даже если тесты упали
+  when: always
   script:
     - echo "========================================="
-    - echo "STEP 1: Checking allure-results..."
+    - echo "STEP 1 Checking allure-results"
     - echo "========================================="
-    - ls -la allure-results/ || echo "ERROR: allure-results directory not found!"
-    - echo "Files in allure-results:"
-    - find allure-results -type f -name "*.json" | head -10 || echo "No JSON files found"
-    - echo "Total result files:" 
+    - ls -la allure-results/ || echo "ERROR allure-results not found"
+    - echo "Files in allure-results"
+    - find allure-results -type f -name "*.json" | head -10 || echo "No JSON files"
+    - echo "Total result files" 
     - find allure-results -name "*-result.json" 2>/dev/null | wc -l || echo "0"
     - echo "========================================="
-    - echo "STEP 2: Installing Java and Allure..."
+    - echo "STEP 2 Installing Java and Allure"
     - echo "========================================="
     - apt-get update && apt-get install -y default-jre
     - java -version
     - npm install -g allure-commandline --save-dev
     - allure --version
     - echo "========================================="
-    - echo "🔧 STEP 3: Generating Allure report..."
+    - echo "STEP 3 Generating Allure report"
     - echo "========================================="
     - allure generate allure-results --clean -o public
     - echo "========================================="
-    - echo "STEP 4: Verifying generated report..."
+    - echo "STEP 4 Verifying generated report"
     - echo "========================================="
     - ls -la public/
-    - echo "Checking index.html:"
-    - test -f public/index.html && echo "✅ index.html EXISTS" || (echo "ERROR: index.html NOT FOUND!" && exit 1)
-    - echo "Report size:"
+    - echo "Checking index.html"
+    - test -f public/index.html && echo "index.html EXISTS" || (echo "ERROR index.html NOT FOUND" && exit 1)
+    - echo "Report size"
     - du -sh public/
-    - echo "First 10 files in public:"
+    - echo "First 10 files in public"
     - find public -type f | head -10
     - echo "========================================="
-    - echo "Report generation completed successfully!"
+    - echo "Report generation completed"
     - echo "========================================="
   artifacts:
     paths:
