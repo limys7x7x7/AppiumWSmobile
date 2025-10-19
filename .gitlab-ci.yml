@@ -31,8 +31,8 @@ build_image:
 
 run_tests:
   stage: test
-  # tags:
-  #   - android
+  tags:
+    - android
   image: andreydocker777/whiteswan-mobile-test:latest
   before_script: |
     cd $CI_PROJECT_DIR
