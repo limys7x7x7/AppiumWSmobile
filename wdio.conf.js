@@ -107,7 +107,10 @@ export const config = {
   exclude: [],
   maxInstances: 1,
   capabilities: [generatedCaps],
-  logLevel: process.env.LOG_LEVEL || 'info',
+  
+  // 🔧 УМЕНЬШЕНИЕ ЛОГОВ: 'warn' скрывает COMMAND/RESULT логи (было 'info')
+  // Доступные уровни: trace | debug | info | warn | error | silent
+  logLevel: process.env.LOG_LEVEL || 'warn',
   
   // 🔧 Настройки для уменьшения количества повторных попыток поиска элементов
   waitforTimeout: 10000,    // Глобальный таймаут для waitFor* методов (10 сек)
