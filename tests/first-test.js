@@ -13,7 +13,7 @@ import { prepareApp } from '../src/helpers/prepare/prepareApp.js';
 import { faker } from '@faker-js/faker';
 
 describe('WS mobile tests (JS)', () => {
-  it('Регистрация владельца.', async () => {
+  it('Регистрация владельца..', async () => {
     TestDataManager.clearData('owner');
     const ownerData = TestDataManager.getTestData('owner');
     if (!ownerData || !('password' in ownerData))
