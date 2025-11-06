@@ -648,8 +648,11 @@ describe('WS mobile tests (JS)', () => {
     });
     await stepSS('Выбрать дату (следующий год)', async () => {
       await GoalsPage.tapGoalDateInput();
+      await driver.pause(1000); // Ждем открытия календаря
       await DatePickerPage.clickDatePickerYearHeader();
+      await driver.pause(1500); // Увеличил паузу - ждем полного открытия списка годов
       await DatePickerPage.selectNextYear();
+      await driver.pause(500); // Ждем применения выбора года
       await DatePickerPage.clickOkButton();
     });
     await stepSS('Ввести процент роста', async () => {
