@@ -33,9 +33,75 @@ export async function ensureCleanStateIfPreviousFailed(appPackage, preferredUdid
     console.warn('[recovery] force-stop fail:', forceStopResult.error?.message ?? 'unknown error');
   }
   const pmClearResult = await execCmd(`${adb} shell pm clear ${appPackage}`);
+  
+  // Если pm clear не сработал (обычно на реальных устройствах из-за прав)
   if (!pmClearResult.ok) {
-    console.warn('[recovery] pm clear fail:', pmClearResult.error?.message ?? 'unknown error');
+    console.warn('[recovery] pm clear не удался, пробуем альтернативный способ...');
+    const errorMsg = pmClearResult.error?.message || pmClearResult.stderr || '';
+    
+    // Проверяем что это именно ошибка прав (реальное устройство)
+    if (errorMsg.includes('CLEAR_APP_USER_DATA') || errorMsg.includes('SecurityException')) {
+      console.warn('[recovery] Обнаружено реальное устройство без прав pm clear');
+      console.warn('[recovery] Используем переустановку приложения для полной очистки данных');
+      try {
+        // Получаем доступ к глобальному driver и browser
+        const globalsModule = await import('@wdio/globals');
+        const driver = globalsModule.driver;
+        const browser = globalsModule.browser;
+        
+        // Пробуем получить путь к APK из разных источников
+        let appPath = process.env.APP_PATH;
+        
+        if (!appPath) {
+          try {
+            const caps = driver.capabilities;
+            appPath = caps['appium:app'] || caps.app;
+          } catch (e) {
+            console.warn('[recovery] Не удалось получить путь из capabilities:', e?.message);
+          }
+        }
+        
+        if (!appPath) {
+          throw new Error('Путь к APK не найден. Установите переменную APP_PATH или передайте app в capabilities');
+        }
+        
+        console.warn('[recovery] Путь к APK:', appPath);
+        console.warn('[recovery] Удаляем приложение...');
+        await driver.removeApp(appPackage);
+        await sleep(2000);
+        
+        // После removeApp устройство может временно отключиться от ADB
+        // Восстанавливаем соединение
+        console.warn('[recovery] Проверяем ADB соединение после удаления...');
+        const { adb: recoveredAdb, online: isOnline } = await ensureDeviceOnline(adb, preferredUdid);
+        if (!isOnline) {
+          throw new Error('Устройство не вернулось онлайн после удаления приложения');
+        }
+        console.warn('[recovery] ADB соединение восстановлено');
+        
+        console.warn('[recovery] Устанавливаем приложение заново...');
+        await driver.installApp(appPath); // НЕТ options - только путь!
+        await sleep(3000); // Даем время на установку
+        
+        console.warn('[recovery] ✅ Приложение переустановлено, данные очищены');
+        console.warn('[recovery] Запускаем приложение...');
+        
+        // После переустановки нужно явно запустить приложение
+        await driver.activateApp(appPackage);
+        await sleep(2000);
+        
+        // Импортируем и вызываем resetAppStateFlags
+        const { resetAppStateFlags } = await import('./appState.js');
+        resetAppStateFlags();
+        console.warn('[recovery] Сброшены флаги состояния (онбординг потребуется заново)');
+        return; // Выходим успешно, не делая am start через adb
+      } catch (reinstallError) {
+        console.warn('[recovery] Не удалось переустановить приложение:', reinstallError?.message);
+        console.warn('[recovery] Fallback: просто перезапускаем приложение без очистки данных');
+      }
+    }
   }
+  
   // Определяем activity из переменной или дефолта, собираем корректно компонент
   const rawActivity = process.env.APP_ACTIVITY || 'com.fin.whiteswan.MainActivity';
   let fqActivity;

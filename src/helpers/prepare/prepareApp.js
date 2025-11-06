@@ -13,7 +13,7 @@ import {
 } from '../../config-utils/activity.js';
 
 export async function prepareApp(driver, LoginPage, attachScreenshot) {
-  const initialPause = Number(process.env.PREPARE_APP_INITIAL_PAUSE_MS || 1000);
+  const initialPause = Number(process.env.PREPARE_APP_INITIAL_PAUSE_MS || 500);  // ОПТИМИЗИРОВАНО: 500ms вместо 1000ms
   await driver.pause(initialPause);
 
   const appPackage = process.env.APP_PACKAGE || 'com.fin.whiteswan';
@@ -23,7 +23,7 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
 
   // 1. Стабилизация: ждём пока окажемся в одной из допустимых Activity (или пакет ещё не наш — тогда пытаемся активировать)
   try {
-    const stabilizeTimeout = Number(process.env.PREPARE_ACTIVITY_STABILIZE_TIMEOUT_MS || 12000);
+    const stabilizeTimeout = Number(process.env.PREPARE_ACTIVITY_STABILIZE_TIMEOUT_MS || 5000);  // ОПТИМИЗИРОВАНО: 5 сек вместо 12 сек
     const startTime = Date.now();
     let stabilized = false;
     while (Date.now() - startTime < stabilizeTimeout) {
@@ -42,7 +42,7 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
           await driver.activateApp(appPackage);
         } catch {}
       }
-      await driver.pause(700);
+      await driver.pause(300);  // ОПТИМИЗИРОВАНО: 300ms вместо 700ms
     }
     if (!stabilized) {
       // Последний шанс: прямой старт заявленной mainActivity
@@ -71,7 +71,7 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
 
   if (shouldHandleOnboarding) {
     console.log('[prepareApp] Ждем полной инициализации приложения после очистки данных...');
-    const initTimeout = process.env.CI ? 60000 : 30000; // Увеличиваем в CI
+    const initTimeout = process.env.CI ? 6000 : 4000; // ОПТИМИЗИРОВАНО: 4-6 сек вместо 8-10 сек
     await browser.waitUntil(
       async () => {
         const currentActivity = await driver.getCurrentActivity();
@@ -83,11 +83,11 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
       },
       {
         timeout: initTimeout,
-        interval: 1000,
+        interval: 200, // ОПТИМИЗИРОВАНО: 200ms вместо 300ms для быстрой проверки
         timeoutMsg: 'Приложение не достигло стабильного состояния',
       },
     );
-    const pauseAfterInit = process.env.CI ? 20000 : 10000; // Больше времени в CI
+    const pauseAfterInit = process.env.CI ? 1000 : 500; // ОПТИМИЗИРОВАНО: 500-1000ms вместо 1000-2000ms
     await driver.pause(pauseAfterInit);
     if (process.env.INLINE_STEP_SCREENSHOTS === 'false') {
       await attachScreenshot('После ожидания инициализации приложения');
@@ -110,7 +110,7 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
           if (await gotItBtn.isDisplayed()) {
             console.log('[prepareApp] Найден попап "Got it", закрываем...');
             await gotItBtn.click();
-            await driver.pause(1000);
+            await driver.pause(500);  // ОПТИМИЗИРОВАНО: 500ms вместо 1000ms
             console.log('[prepareApp] Попап закрыт успешно');
             popupFound = true;
             break;
@@ -127,35 +127,38 @@ export async function prepareApp(driver, LoginPage, attachScreenshot) {
     }
     
     console.log('[prepareApp] Ищем кнопку "Начать" с увеличенным таймаутом...');
-    const buttonTimeout = process.env.CI ? 30000 : 15000; // Увеличиваем в CI
-    const startButtonFound = await LoginPage.findStartButton(buttonTimeout);
-    if (startButtonFound) {
-      console.log('[prepareApp] Кнопка "Начать" найдена, нажимаем...');
-      await runStep('Пропустить онбординг - нажать "Начать"', async () => {
-        await LoginPage.tapStartButton();
-        await browser.pause(3000);
-      });
+    const buttonTimeout = 30000; // Оставляем 30 секунд для поиска кнопки
+    // Проверяем наличие кнопки до свайпов
+    // Не ищем кнопку "Начать" до свайпов, только после свайпов
+    console.log('[prepareApp] Ожидаем появление кнопки "Начать" (до 30 секунд)...');
+    const clicked = await LoginPage.performOnboardingWaitForStartButton(buttonTimeout, 200); // Очень частая проверка!
+    if (clicked) {
+      await browser.pause(1000); // ОПТИМИЗИРОВАНО: 1000ms вместо 1500ms после клика
       markOnboardingCompleted();
       console.log('[prepareApp] Онбординг успешно завершен');
     } else {
-      console.log('[prepareApp] Кнопка "Начать" не найдена ни с одним из селекторов');
+      console.log(`[prepareApp] Кнопка "Начать" не появилась за ${buttonTimeout/1000} секунд`);
     }
   } else {
     console.log('[prepareApp] Онбординг уже был пройден, пропускаем кнопку "Начать"');
   }
 
+  // Проверяем доступность кнопки настроек окружения
   let actionButtonFound = false;
   if (process.env.WAIT_ACTION_BUTTON !== 'false') {
-    const maxWait = Number(process.env.ACTION_BUTTON_WAIT_TIMEOUT_MS || 8000);
-    console.log(`[prepareApp] Ищем actionButton (таймаут: ${maxWait}ms)...`);
-    const result = await LoginPage.findActionButton(maxWait);
-    actionButtonFound = result.found;
-    if (!actionButtonFound) {
-      console.warn(
-        '[prepareApp] actionButton не появился за allotted timeout — пропускаю выбор окружения, но продолжаю работу',
-      );
+    console.log('[prepareApp] Проверяем наличие кнопки настроек окружения...');
+    try {
+      await LoginPage.actionButton.waitForDisplayed({ timeout: 30000 });  // 30 секунд для надёжности
+      actionButtonFound = await LoginPage.actionButton.isDisplayed();
+      console.log(`[prepareApp] Кнопка настроек ${actionButtonFound ? 'найдена' : 'не найдена'}`);
+    } catch (e) {
+      console.log('[prepareApp] Кнопка настроек не найдена:', e.message);
+      actionButtonFound = false;
     }
-  } else actionButtonFound = true;
+  } else {
+    actionButtonFound = true;
+    console.log('[prepareApp] Поиск кнопки настроек отключен через WAIT_ACTION_BUTTON=false');
+  }
 
   const environmentPrepared = isEnvironmentPrepared();
   const shouldSetupEnvironment = actionButtonFound && (!environmentPrepared || previousFailed);

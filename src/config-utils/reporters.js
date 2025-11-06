@@ -19,16 +19,16 @@ export function createReporters({
     ],
   ];
 
-  if (process.env.ENABLE_WDIO_VIDEO_REPORTER === 'true') {
-    reporters.push([
-      'video',
-      {
-        saveAllVideos: false,
-        videoSlowdownMultiplier: 3,
-        outputDir: videosDir,
-      },
-    ]);
-  }
+  // Всегда включаем video reporter для корректной работы видео в отчетах
+  reporters.push([
+    'video',
+    {
+      saveAllVideos: false, // Записывать только упавшие тесты
+      videoSlowdownMultiplier: 3,
+      outputDir: videosDir,
+      videoScale: '480:trunc(ow/a/2)*2', // Масштаб 480px по ширине как у скриншотов
+    },
+  ]);
 
   return reporters;
 }

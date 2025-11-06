@@ -2,19 +2,26 @@
 # Dockerfile for Appium Android CI (локальные пути, как в рабочем before_script)
 FROM ubuntu:22.04
 
-# Install basic dependencies
+# Install basic dependencies including Java for Allure
 RUN apt-get update && apt-get install -y \
     curl \
     wget \
     unzip \
     openjdk-17-jdk \
+    openjdk-17-jre-headless \
     kmod \
     cpu-checker \
     procps \
     psmisc \
     xvfb \
     file \
+    git \
+    bash \
     && rm -rf /var/lib/apt/lists/*
+
+# Set Java environment
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+ENV PATH=$JAVA_HOME/bin:$PATH
 
 # Set working directory
 WORKDIR /app
@@ -85,6 +92,14 @@ RUN npm install -g appium@3.1.0 && \
 
 # Install UiAutomator2 driver using npx
 RUN npx appium driver install uiautomator2@5.0.5
+
+# Install allure-commandline globally for report generation
+RUN npm install -g allure-commandline@2.27.0 --omit=dev && \
+    NODE_INSTALLED_DIR=$(find /root/.nvm/versions/node -maxdepth 1 -type d -name "v${NODE_VERSION}.*" | head -n1) && \
+    ln -s "$NODE_INSTALLED_DIR/bin/allure" /usr/local/bin/allure || echo "Allure symlink failed"
+
+# Verification step - check Java and Allure are available
+RUN java -version && allure --version
 
 # Default command (will be overridden in CI)
 CMD ["echo", "Docker image ready"]

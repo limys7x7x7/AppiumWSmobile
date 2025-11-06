@@ -5,7 +5,7 @@ const selectors = {
   okButton: '//android.widget.Button[@resource-id="android:id/button1"]',
   datePickerYearHeader:
     '//android.widget.TextView[@resource-id="android:id/date_picker_header_year"]',
-  previousMonthButton: '~Previous month',
+  previousMonthButton: 'android=new UiSelector().resourceId("android:id/prev")', // Более надёжный селектор через resource-id
 };
 
 class DatePickerPage extends BasePage {
@@ -25,6 +25,12 @@ class DatePickerPage extends BasePage {
   getTargetYear() {
     return new Date().getFullYear() + 3;
   }
+  getNextYear() {
+    return new Date().getFullYear() + 1;
+  }
+  getCurrentDay() {
+    return String(new Date().getDate());
+  }
   yearOption(year) {
     return $(`//android.widget.TextView[@resource-id="android:id/text1" and @text="${year}"]`);
   }
@@ -36,11 +42,22 @@ class DatePickerPage extends BasePage {
     const formatted = `${d}.${m}.${y}`;
     await this.click(this.getDynamicDateButton(formatted));
   }
-  async tapPreviousMonthThreeTimes() {
-    for (let i = 0; i < 3; i++) {
+  /**
+   * Нажать кнопку "Предыдущий месяц" заданное количество раз
+   * @param {number} count - Количество месяцев назад (по умолчанию 3)
+   */
+  async tapPreviousMonth(count = 3) {
+    for (let i = 0; i < count; i++) {
       await this.click(this.previousMonthButton);
-      await browser.pause(1000);
+      await browser.pause(1000);  // Оригинальная пауза - НЕ ОПТИМИЗИРОВАТЬ! Календарю нужно время для анимации
     }
+  }
+  
+  /**
+   * @deprecated Используйте tapPreviousMonth(3) вместо этого
+   */
+  async tapPreviousMonthThreeTimes() {
+    await this.tapPreviousMonth(3);
   }
   async selectDayInCalendar() {
     await this.click(this.calendarDayButton(this.getNextDayNumber()));
@@ -51,8 +68,18 @@ class DatePickerPage extends BasePage {
   async clickDatePickerYearHeader() {
     await this.click(this.datePickerYearHeader);
   }
+  async selectYearOffset(offset) {
+    const targetYear = new Date().getFullYear() + offset;
+    await this.click(this.yearOption(targetYear));
+  }
   async selectYearPlusThree() {
-    await this.click(this.yearOption(this.getTargetYear()));
+    await this.selectYearOffset(3);
+  }
+  async selectNextYear() {
+    await this.selectYearOffset(1);
+  }
+  async selectCurrentDay() {
+    await this.click(this.calendarDayButton(this.getCurrentDay()));
   }
 }
 

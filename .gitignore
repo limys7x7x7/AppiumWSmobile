@@ -1,8 +1,11 @@
 # Node.js
 /node_modules/
+npm-debug.log*
+package-lock.json
 
-# Appium (legacy project-local cache)
+# Appium
 /.appium-home/
+/.android/
 
 # VS Code
 /.vscode/
@@ -10,4 +13,17 @@
 # Allure
 /allure-results/
 /allure-report/
+allure-report-*/
+
+# CI/CD artifacts
+/emulator.log
+/apk_headers.txt
+/report_info.env
+allure-repo/
+
+# Test data
+/test-data*.json
+
+# Logs
+*.log
 

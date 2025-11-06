@@ -48,7 +48,11 @@ class TestDataManager {
   static getTestData(type) {
     if (type !== 'owner') throw new Error('Поддерживается только тип owner');
     const data = this.readData();
-    if (!data || !data.owner) return this.generateOwnerData();
+    
+    if (!data || !data.owner) {
+      throw new Error('Данные владельца отсутствуют. Сначала вызовите generateOwnerData()');
+    }
+    
     return JSON.parse(JSON.stringify(data.owner));
   }
 
@@ -63,9 +67,18 @@ class TestDataManager {
     if (type !== 'owner') throw new Error('Поддерживается только тип owner');
     const currentData = this.readData();
     if (!currentData) return;
-    const dir = this.STORAGE_FILE.substring(0, this.STORAGE_FILE.lastIndexOf('/'));
-    if (dir && !fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    if (fs.existsSync(this.STORAGE_FILE)) fs.copyFileSync(this.STORAGE_FILE, this.BACKUP_FILE);
+    
+    // Сохраняем бэкап только если в основном файле есть валидные данные
+    // Это нужно для возможности запуска отдельных тестов после полного прогона
+    if (currentData.owner && currentData.owner.email && currentData.owner.password) {
+      const dir = this.STORAGE_FILE.substring(0, this.STORAGE_FILE.lastIndexOf('/'));
+      if (dir && !fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      if (fs.existsSync(this.STORAGE_FILE)) {
+        fs.copyFileSync(this.STORAGE_FILE, this.BACKUP_FILE);
+        console.log('[TestDataManager] Создан бэкап данных владельца:', currentData.owner.email);
+      }
+    }
+    
     currentData.owner = null;
     this.writeData(currentData);
   }

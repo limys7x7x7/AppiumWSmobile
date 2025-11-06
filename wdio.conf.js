@@ -3,6 +3,7 @@ import os from 'os';
 import fs from 'fs';
 import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import sharp from 'sharp';
 
 // Side-effect фильтр консоли
 import './src/utils/consoleFilter.js';
@@ -15,6 +16,7 @@ import {
   wasPreviousTestFailed,
 } from './src/utils/testRecovery.js';
 import { TraceEnhancer } from './src/utils/traceEnhancer.js';
+
 // Новые утилиты (рефактор)
 import { buildCapabilities, getReportedEnvVars } from './src/config-utils/runtimeEnv.js';
 import { installSignalTraps, probeAppiumStatus } from './src/config-utils/diagnostics.js';
@@ -72,6 +74,7 @@ const isCI = !!process.env.CI || !!process.env.JENKINS_URL;
 const { execTimeoutMs, logcatMode, recordVideo, probeAppium, verboseCmds } = ENV_FLAGS;
 
 const { caps: generatedCaps, meta } = buildCapabilities({ execTimeout: execTimeoutMs });
+const isRealDevice = meta?.isReal || false;  // Определяем реальное устройство или эмулятор
 
 const reporterEnvVars = getReportedEnvVars({ ...meta, isCi: isCI });
 
@@ -113,8 +116,8 @@ export const config = {
   logLevel: process.env.LOG_LEVEL || 'warn',
   
   // 🔧 Настройки для уменьшения количества повторных попыток поиска элементов
-  waitforTimeout: 10000,    // Глобальный таймаут для waitFor* методов (10 сек)
-  waitforInterval: 1000,    // Интервал между попытками (1 сек вместо 500ms по умолчанию)
+  waitforTimeout: 7000,    // ОПТИМИЗИРОВАНО: 7 сек вместо 10 - глобальный таймаут для waitFor* методов
+  waitforInterval: 300,    // ОПТИМИЗИРОВАНО: 300ms вместо 1000ms - быстрая проверка элементов
   
   framework: 'mocha',
   services: useExternalAppium ? [] : [
@@ -150,7 +153,7 @@ export const config = {
   onPrepare() {
     installSignalTraps(PATHS.allureResults);
     try {
-      ensureDirectories(PATHS.allureResults, PATHS.attachments, PATHS.appiumHome, PATHS.appiumLogs);
+      ensureDirectories(PATHS.allureResults, PATHS.attachments, PATHS.videos, PATHS.appiumHome, PATHS.appiumLogs);
       const environmentProps = buildEnvironmentProperties(reporterEnvVars);
       writeEnvironmentProperties(PATHS.environmentFile, environmentProps);
     } catch (error) {
@@ -171,6 +174,9 @@ export const config = {
     return preSessionUninstallIfPresent(capabilities);
   },
   async before() {
+    // Устанавливаем глобальную переменную для определения типа устройства
+    global.isRealDevice = isRealDevice;
+    
     if (!probeAppium) return;
     const appiumPort = resolvedAppiumPort;
     const appiumHost = probeHost;
@@ -202,7 +208,7 @@ export const config = {
 
     clearLogcatIfNeeded(logcatMode, generatedCaps['appium:udid']);
 
-    if (shouldRecordVideo(recordVideo)) {
+    if (shouldRecordVideo(recordVideo, isRealDevice)) {
       try {
         await driver.startRecordingScreen();
       } catch (error) {
@@ -242,7 +248,7 @@ export const config = {
       `[afterTest][esm] test="${test.title}" passed=${passed} error=${error?.message || 'none'}`,
     );
 
-    const recordVideoPlanned = shouldRecordVideo(recordVideo);
+    const recordVideoPlanned = shouldRecordVideo(recordVideo, isRealDevice);
     const alwaysVideo = shouldAlwaysAttachVideo(recordVideo);
     let videoBase64 = null;
     if (recordVideoPlanned) {
@@ -259,10 +265,33 @@ export const config = {
 
     if (failed || attachOnPassScreenshot) {
       try {
-        const screenshot = await browser.takeScreenshot();
-        allure.addAttachment('Скриншот', Buffer.from(screenshot, 'base64'), 'image/png');
+        // Проверяем что сессия активна
+        const sessionId = await browser.getSessionId();
+        if (sessionId) {
+          const screenshot = await browser.takeScreenshot();
+          const buf = Buffer.from(screenshot, 'base64');
+          console.log(`[afterTest] Оригинальный размер скриншота: ${(buf.length / 1024).toFixed(0)}KB`);
+          
+          // Сжимаем скриншот для удобного просмотра в Allure
+          const compressed = await sharp(buf)
+            .resize(480, null, {
+              fit: 'inside',
+              withoutEnlargement: true,
+            })
+            .jpeg({ quality: 75 })
+            .toBuffer();
+          
+          console.log(`[afterTest] Сжатый размер: ${(compressed.length / 1024).toFixed(0)}KB`);
+          allure.addAttachment('Скриншот', compressed, 'image/jpeg');
+        } else {
+          console.warn('[afterTest][esm] Сессия не активна, скриншот пропущен');
+        }
       } catch (err) {
-        console.warn('[afterTest][esm] screenshot:', err);
+        if (err.message && (err.message.includes('session') || err.message.includes('terminated'))) {
+          console.warn('[afterTest][esm] Сессия завершена, скриншот невозможен');
+        } else {
+          console.warn('[afterTest][esm] screenshot:', err.message);
+        }
       }
     }
 
@@ -278,38 +307,42 @@ export const config = {
       const enableEnhancedDebug = process.env.ENHANCED_DEBUG !== 'false';
       if (enableEnhancedDebug) {
         try {
-          console.log('[afterTest][esm] Collecting debug info...');
-          const debugInfo = await TraceEnhancer.collectFullDebugInfo(
-            browser,
-            test.title || 'Unknown Test',
-            error || new Error('Unknown error'),
-          );
-          const debugReport = TraceEnhancer.formatDebugReport(debugInfo);
-          allure.addAttachment('🔍 Debug Info', debugReport, 'text/plain');
-          if (debugInfo.uiHierarchy) {
-            allure.addAttachment('📱 UI Hierarchy (XML)', debugInfo.uiHierarchy, 'text/xml');
-          }
-          if (debugInfo.filteredLogs) {
-            allure.addAttachment('📋 Filtered Logs', debugInfo.filteredLogs, 'text/plain');
+          // Проверяем что сессия активна
+          const sessionId = await browser.getSessionId();
+          if (!sessionId) {
+            console.warn('[afterTest][esm] Сессия не активна, debug info пропущен');
+          } else {
+            console.log('[afterTest][esm] Collecting debug info...');
+            const debugInfo = await TraceEnhancer.collectFullDebugInfo(
+              browser,
+              test.title || 'Unknown Test',
+              error || new Error('Unknown error'),
+            );
+            const debugReport = TraceEnhancer.formatDebugReport(debugInfo);
+            allure.addAttachment('🔍 Debug Info', debugReport, 'text/plain');
+            if (debugInfo.uiHierarchy) {
+              allure.addAttachment('📱 UI Hierarchy (XML)', debugInfo.uiHierarchy, 'text/xml');
+            }
+            if (debugInfo.filteredLogs) {
+              allure.addAttachment('📋 Filtered Logs', debugInfo.filteredLogs, 'text/plain');
+            }
           }
         } catch (err) {
-          console.warn('[afterTest][esm] debug info error:', err);
+          if (err.message && (err.message.includes('session') || err.message.includes('terminated'))) {
+            console.warn('[afterTest][esm] Сессия завершена, debug info невозможен');
+          } else {
+            console.warn('[afterTest][esm] debug info error:', err.message);
+          }
         }
       }
 
+      // Видео обрабатывается wdio-video-reporter, не нужно дублировать
       if (videoBase64) {
-        try {
-          allure.addAttachment('Видео', Buffer.from(videoBase64, 'base64'), 'video/mp4');
-        } catch (err) {
-          console.warn('[afterTest][esm] attach video:', err);
-        }
+        console.log(`[afterTest][esm] Видео записано (${videoBase64.length} символов base64)`);
       }
     } else if (alwaysVideo && videoBase64) {
-      try {
-        allure.addAttachment('Видео (passed)', Buffer.from(videoBase64, 'base64'), 'video/mp4');
-      } catch (err) {
-        console.warn('[afterTest][esm] attach pass video:', err);
-      }
+      // Видео обрабатывается wdio-video-reporter, не нужно дублировать
+      console.log(`[afterTest][esm] Видео (passed) записано (${videoBase64.length} символов base64)`);
     }
 
     if (!failed && attachLogsOnPass) {
@@ -355,7 +388,7 @@ export const config = {
       console.warn('[afterSession][esm] remove app:', error);
     }
   },
-  onComplete() {
+  async onComplete() {
     console.log('[onComplete][esm] Тесты завершены');
   },
 };

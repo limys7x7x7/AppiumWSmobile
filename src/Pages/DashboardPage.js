@@ -1,18 +1,21 @@
 import BasePage from './BasePage.js';
 import { $ } from '@wdio/globals';
+import IndexationCalculator from '../helpers/calculations/IndexationCalculator.js';
 
 const selectors = {
   addButton: '~Добавить',
-  wealthSection: 'android=new UiSelector().descriptionStartsWith("Благосостояние")',
-  incomeRectView:
-    '//android.view.ViewGroup[contains(@content-desc, "Доходы и расходы")]/android.view.ViewGroup[1]/com.horcrux.svg.SvgView',
+  wealthSection: '//android.view.ViewGroup[starts-with(@content-desc, "Благосостояние")]',
+  incomeRectView: '//android.view.ViewGroup[contains(@content-desc, "Доходы и расходы")]/android.view.ViewGroup[1]',
   incomeExpenseSection: 'android=new UiSelector().descriptionStartsWith("Доходы и расходы")',
   previousMonthButton: '~Previous month',
+  createPlanGoalsButton: 'android=new UiSelector().description("Создать план и цели")',
+  goalsButton: 'android=new UiSelector().description("Цели")',
   
   // === СЕЛЕКТОРЫ ДЛЯ ВЕРИФИКАЦИИ И СПЕЦИАЛЬНЫХ ДЕЙСТВИЙ ===
   incomeExpenseBlock: 'android=new UiSelector().descriptionContains("Доходы и расходы")',
   wealthBlock: 'android=new UiSelector().descriptionStartsWith("Благосостояние")',
   previousMonthChartButton: '//android.view.ViewGroup[contains(@content-desc, "Доходы и расходы")]/android.view.ViewGroup[2]',
+  nextMonthChartButton: '//android.view.ViewGroup[contains(@content-desc, "Доходы и расходы")]/android.view.ViewGroup[4]',
   textView: 'android.widget.TextView',
 };
 
@@ -34,6 +37,13 @@ class DashboardPage extends BasePage {
       await this.click(this.previousMonthButton);
       await browser.pause(1000);
     }
+  }
+  async tapCreatePlanGoalsButton() {
+    await this.click(this.createPlanGoalsButton);
+  }
+
+  async tapGoalsButton() {
+    await this.click(this.goalsButton);
   }
 
   // === ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ ДЛЯ ВЕРИФИКАЦИИ ===
@@ -125,7 +135,12 @@ class DashboardPage extends BasePage {
 
   async tapPreviousMonthOnChart() {
     await this.click(selectors.previousMonthChartButton);
-    await browser.pause(10000);  // Ждем обновления данных чарта
+    await browser.pause(3000);  // ОПТИМИЗИРОВАНО: 3000ms вместо 10000ms - ждем обновления данных чарта
+  }
+
+  async tapNextMonthOnChart() {
+    await this.click(selectors.nextMonthChartButton);
+    await browser.pause(3000);  // Ждем обновления данных чарта
   }
 
   async verifyChartExpenseHasAmount(expectedAmount) {
@@ -137,6 +152,184 @@ class DashboardPage extends BasePage {
       'Доходы и расходы (чарт)',
       15000  // Увеличенный таймаут для чарта
     );
+  }
+
+  /**
+   * Проверка плановых доходов в колонке "Плановые"
+   * @param {number} expectedAmount - Ожидаемая сумма дохода
+   */
+  async verifyPlanIncomeHasAmount(expectedAmount) {
+    const formattedAmount = `+ ${expectedAmount.toLocaleString('ru-RU')} ₽`;
+    
+    const block = $(selectors.incomeExpenseBlock);
+    await block.waitForExist({ timeout: 5000 });
+    await block.waitForDisplayed({ timeout: 5000 });
+    
+    const textViews = await block.$$(selectors.textView);
+    
+    let foundPlannedSection = false;
+    
+    for (let i = 0; i < textViews.length; i++) {
+      const text = await textViews[i].getText();
+      
+      // Ищем секцию "Плановые"
+      if (text.trim() === 'Плановые') {
+        foundPlannedSection = true;
+        continue;
+      }
+      
+      // Если нашли "Плановые", ищем "Дох." и значение в следующих элементах
+      if (foundPlannedSection && text.trim() === 'Дох.') {
+        if (i + 1 < textViews.length) {
+          const value = await textViews[i + 1].getText();
+          if (value.replace(/\s|\u00A0/g, '') === formattedAmount.replace(/\s/g, '')) {
+            console.log(`[DashboardPage] ✅ Плановый доход найден: ${value}`);
+            return true;
+          }
+        }
+      }
+    }
+    
+    throw new Error(`Плановый доход "${formattedAmount}" не найден в блоке Доходы и расходы`);
+  }
+
+  /**
+   * Проверка плановых расходов в колонке "Плановые"
+   * @param {number} expectedAmount - Ожидаемая сумма расхода
+   */
+  async verifyPlanExpenseHasAmount(expectedAmount) {
+    const formattedAmount = `- ${expectedAmount.toLocaleString('ru-RU')} ₽`;
+    
+    const block = $(selectors.incomeExpenseBlock);
+    await block.waitForExist({ timeout: 5000 });
+    await block.waitForDisplayed({ timeout: 5000 });
+    
+    const textViews = await block.$$(selectors.textView);
+    
+    let foundPlannedSection = false;
+    
+    for (let i = 0; i < textViews.length; i++) {
+      const text = await textViews[i].getText();
+      
+      // Ищем секцию "Плановые"
+      if (text.trim() === 'Плановые') {
+        foundPlannedSection = true;
+        continue;
+      }
+      
+      // Если нашли "Плановые", ищем "Расх." и значение в следующих элементах
+      if (foundPlannedSection && text.trim() === 'Расх.') {
+        if (i + 1 < textViews.length) {
+          const value = await textViews[i + 1].getText();
+          if (value.replace(/\s|\u00A0/g, '') === formattedAmount.replace(/\s/g, '')) {
+            console.log(`[DashboardPage] ✅ Плановый расход найден: ${value}`);
+            return true;
+          }
+        }
+      }
+    }
+    
+    throw new Error(`Плановый расход "${formattedAmount}" не найден в блоке Доходы и расходы`);
+  }
+
+  /**
+   * Получение текущего месяца и года из блока Доходы и расходы
+   * @returns {string} Название месяца и год
+   */
+  async getCurrentMonthYear() {
+    const block = $(selectors.incomeExpenseBlock);
+    await block.waitForExist({ timeout: 5000 });
+    await block.waitForDisplayed({ timeout: 5000 });
+    
+    const textViews = await block.$$(selectors.textView);
+    
+    // Ищем элемент с названием месяца и года (обычно внизу блока)
+    for (const textView of textViews) {
+      const text = await textView.getText();
+      // Проверяем формат "Месяц Год" или просто "Месяц"
+      if (/^(Январь|Февраль|Март|Апрель|Май|Июнь|Июль|Август|Сентябрь|Октябрь|Ноябрь|Декабрь)(\s+\d{4})?$/.test(text.trim())) {
+        console.log(`[DashboardPage] Текущий месяц: ${text.trim()}`);
+        return text.trim();
+      }
+    }
+    
+    throw new Error('Не удалось определить текущий месяц');
+  }
+
+  /**
+   * Проверка плановых доходов и расходов с учетом индексации
+   * @param {number} baseIncome - Базовая сумма дохода
+   * @param {number} baseExpense - Базовая сумма расхода
+   * @param {number} incomeIndexation - Процент индексации дохода (годовой)
+   * @param {number} expenseIndexation - Процент индексации расхода (годовой)
+   * @param {number} monthsCount - Количество месяцев от базового периода
+   */
+  async verifyPlanAmountsWithIndexation(baseIncome, baseExpense, incomeIndexation, expenseIndexation, monthsCount) {
+    // Используем IndexationCalculator для расчета индексированных значений
+    const { expectedIncome, expectedExpense } = IndexationCalculator.calculateIndexedAmounts(
+      baseIncome, 
+      baseExpense, 
+      incomeIndexation, 
+      expenseIndexation, 
+      monthsCount
+    );
+    
+    console.log(`[DashboardPage] Проверка плановых значений за ${monthsCount} месяцев:`);
+    console.log(`[DashboardPage] Ожидаемый доход: ${expectedIncome.toLocaleString('ru-RU')} ₽`);
+    console.log(`[DashboardPage] Ожидаемый расход: ${expectedExpense.toLocaleString('ru-RU')} ₽`);
+    
+    await this.verifyPlanIncomeHasAmount(expectedIncome);
+    await this.verifyPlanExpenseHasAmount(expectedExpense);
+    
+    return { expectedIncome, expectedExpense };
+  }
+
+  /**
+   * Полная проверка плановых доходов и расходов для текущего и следующего месяца
+   * @param {number} incomeAmount - Базовая сумма дохода
+   * @param {number} expenseAmount - Базовая сумма расхода
+   * @param {Object} indexationSettings - Настройки индексации {income: {neutral: number}, expense: number}
+   * @param {Object} LoginPage - Страница логина для скроллинга
+   */
+  async verifyPlanIncomeExpenseFlow(incomeAmount, expenseAmount, indexationSettings, LoginPage) {
+    // Прокручиваем вниз, чтобы увидеть блок "Доходы и расходы"
+    await LoginPage.scrollBySteps('down', 3);
+    
+    // Получаем текущий месяц
+    const currentMonth = await this.getCurrentMonthYear();
+    console.log(`[DashboardPage] Текущий месяц в чарте: ${currentMonth}`);
+    
+    // Проверяем плановые значения для текущего месяца
+    // Используем введенные значения без индексации
+    await this.verifyPlanIncomeHasAmount(incomeAmount);
+    await this.verifyPlanExpenseHasAmount(expenseAmount);
+    console.log(`[DashboardPage] ✅ Плановые значения для текущего месяца проверены`);
+    
+    // Листаем на следующий месяц и проверяем БЕЗ индексации (индексация применяется в год, а не каждый месяц)
+    await this.tapNextMonthOnChart();
+    const nextMonth = await this.getCurrentMonthYear();
+    console.log(`[DashboardPage] Следующий месяц в чарте: ${nextMonth}`);
+    
+    // TODO: ПРОВЕРКА СЛЕДУЮЩЕГО ГОДА С ИНДЕКСАЦИЕЙ
+    // TODO: Индексация доходов и расходов применяется в год, а не каждый месяц
+    // TODO: Поэтому сейчас проверяем следующий месяц (того же года) с теми же суммами
+    // TODO: Когда функционал переключения года будет реализован:
+    // TODO: 1. Добавить переключение на следующий год (tapNextYearOnChart или аналог)
+    // TODO: 2. Проверить доход с индексацией indexationSettings.income.neutral (например 15%)
+    // TODO: 3. Проверить расход с индексацией indexationSettings.expense (дефолтное значение из UI, например 7.98%)
+    // TODO: 4. Использовать verifyPlanAmountsWithIndexation() с monthsCount = 12 (год)
+    
+    // Проверяем следующий месяц того же года - те же суммы без индексации
+    await this.verifyPlanIncomeHasAmount(incomeAmount);
+    await this.verifyPlanExpenseHasAmount(expenseAmount);
+    console.log(`[DashboardPage] ✅ Плановые значения для следующего месяца проверены (без индексации)`);
+    
+    return { 
+      currentMonthIncome: incomeAmount, 
+      currentMonthExpense: expenseAmount,
+      nextMonthIncome: incomeAmount,
+      nextMonthExpense: expenseAmount
+    };
   }
 }
 

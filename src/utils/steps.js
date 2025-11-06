@@ -1,5 +1,6 @@
 import AllureDefault from '@wdio/allure-reporter';
 import { browser } from '@wdio/globals';
+import sharp from 'sharp';
 // поддержка default/named
 const allure = AllureDefault?.default || AllureDefault;
 
@@ -19,8 +20,16 @@ export async function runStep(label, fn, opts = {}) {
     if (inlineScreenshots && opts.screenshot !== false) {
       try {
         const png = await browser.takeScreenshot();
+        const buf = Buffer.from(png, 'base64');
+        
+        // Сжимаем скриншот для удобного просмотра в Allure
+        const compressed = await sharp(buf)
+          .resize(480, null, { fit: 'inside', withoutEnlargement: true })
+          .jpeg({ quality: 75 })
+          .toBuffer();
+        
         allure.addAttachment &&
-          allure.addAttachment(`📸 ${name}`, Buffer.from(png, 'base64'), 'image/png');
+          allure.addAttachment(`📸 ${name}`, compressed, 'image/jpeg');
       } catch (e) {
         console.warn('[runStep] screenshot failed', e && e.message);
       }
@@ -37,8 +46,16 @@ export async function runStep(label, fn, opts = {}) {
     if (inlineScreenshots) {
       try {
         const png = await browser.takeScreenshot();
+        const buf = Buffer.from(png, 'base64');
+        
+        // Сжимаем скриншот для удобного просмотра в Allure
+        const compressed = await sharp(buf)
+          .resize(480, null, { fit: 'inside', withoutEnlargement: true })
+          .jpeg({ quality: 75 })
+          .toBuffer();
+        
         allure.addAttachment &&
-          allure.addAttachment(`📸 FAILED ${name}`, Buffer.from(png, 'base64'), 'image/png');
+          allure.addAttachment(`📸 FAILED ${name}`, compressed, 'image/jpeg');
       } catch {}
     }
     if (started) {

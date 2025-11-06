@@ -4,19 +4,18 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "pretest:local": "node src/utils/clean-allure.js",
     "test": "wdio run wdio.conf.js",
     "posttest": "allure generate allure-results --clean -o allure-report",
-  "appium": "appium --address 0.0.0.0 --port ${APPIUM_PORT:-4723} --relaxed-security",
-  "pretest": "npm run pretest:local",
-  "ports:adb": "echo '=== ADB Devices ===' && adb devices -l && echo '\n=== ADB Forwards (systemPort mapping) ===' && adb forward --list || true",
+    "appium": "appium --address 0.0.0.0 --port ${APPIUM_PORT:-4723} --relaxed-security",
+    "ports:adb": "echo '=== ADB Devices ===' && adb devices -l && echo '\n=== ADB Forwards (systemPort mapping) ===' && adb forward --list || true",
     "appium:driver:install": "node scripts/install-appium-driver.js",
     "appium:driver:list": "npx --yes appium driver list --installed",
-    "allure:clean": "true",
+    "allure:clean": "node src/utils/clean-allure.js",
     "allure:generate": "allure generate allure-results --clean -o allure-report",
     "allure:open": "allure open allure-report",
-    "test:local": "npm run pretest:local && npm run allure:clean && (npm run test || true) && npm run allure:generate && npm run allure:open",
-    "test:ci": "npm run allure:clean && npm run test && npm run allure:generate"
+    "clean:allure": "node src/utils/clean-allure.js",
+    "test:local": "npm run clean:allure && (npm run test || true) && npm run allure:generate && npm run allure:open",
+    "test:ci": "npm run clean:allure && npm run test && npm run allure:generate"
   },
   "keywords": [],
   "author": "",
@@ -43,6 +42,7 @@
     "appium": "^3.1.0",
     "appium-uiautomator2-driver": "^5.0.5",
     "rimraf": "^6.0.1",
+    "sharp": "^0.34.4",
     "uuid": "^13.0.0",
     "wdio-video-reporter": "^6.1.1"
   }

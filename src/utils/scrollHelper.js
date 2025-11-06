@@ -2,11 +2,11 @@
 import { browser } from '@wdio/globals';
 
 const DEFAULT_OPTIONS = {
-  maxAttempts: 10,          // Максимум попыток прокрутки
-  pauseBetween: 500,        // Пауза между свайпами
+  maxAttempts: 3,          // ОПТИМИЗИРОВАНО: 3 вместо 10 попыток прокрутки
+  pauseBetween: 300,        // ОПТИМИЗИРОВАНО: 300ms вместо 500ms между свайпами
   debug: false,             // Режим отладки
   timeout: 3000,            // Таймаут для waitForExist/waitForDisplayed
-  quickCheckTimeout: 500,   // 🔧 Быстрая проверка наличия элемента (вместо 1000ms)
+  quickCheckTimeout: 300,   // ОПТИМИЗИРОВАНО: 300ms вместо 500ms для быстрой проверки
 };
 
 class ScrollHelper {
@@ -50,23 +50,18 @@ class ScrollHelper {
   static async scrollToTop(options = {}) {
     const opts = { ...DEFAULT_OPTIONS, ...options };
     this.log('Starting scroll to top', opts.debug);
-    let stableCount = 0;
+    let previousSource = null;
     for (let i = 0; i < opts.maxAttempts; i++) {
       try {
-        const beforeSource = await browser.getPageSource();
         await this.performSwipe('up', opts.debug);
         await browser.pause(opts.pauseBetween);
-        const afterSource = await browser.getPageSource();
-        if (beforeSource === afterSource) {
-          stableCount++;
-          this.log(`Stable count: ${stableCount}/2 after ${i + 1} swipes`, opts.debug);
-          if (stableCount >= 2) {
-            this.log(`Reached top after ${i + 1} swipes (stable)`, opts.debug);
-            return;
-          }
-        } else {
-          stableCount = 0;
+        const currentSource = await browser.getPageSource();
+        if (previousSource === currentSource) {
+          // ОПТИМИЗИРОВАНО: достаточно 1 совпадения вместо 2
+          this.log(`Reached top after ${i + 1} swipes (stable)`, opts.debug);
+          return;
         }
+        previousSource = currentSource;
       } catch (error) {
         this.log(`Scroll to top attempt ${i + 1} failed: ${error && error.message}`, opts.debug);
       }
@@ -77,23 +72,18 @@ class ScrollHelper {
   static async scrollToBottom(options = {}) {
     const opts = { ...DEFAULT_OPTIONS, ...options };
     this.log('Starting scroll to bottom', opts.debug);
-    let stableCount = 0;
+    let previousSource = null;
     for (let i = 0; i < opts.maxAttempts; i++) {
       try {
-        const beforeSource = await browser.getPageSource();
         await this.performSwipe('down', opts.debug);
         await browser.pause(opts.pauseBetween);
-        const afterSource = await browser.getPageSource();
-        if (beforeSource === afterSource) {
-          stableCount++;
-          this.log(`Stable count: ${stableCount}/2 after ${i + 1} swipes`, opts.debug);
-          if (stableCount >= 2) {
-            this.log(`Reached bottom after ${i + 1} swipes (stable)`, opts.debug);
-            return;
-          }
-        } else {
-          stableCount = 0;
+        const currentSource = await browser.getPageSource();
+        if (previousSource === currentSource) {
+          // ОПТИМИЗИРОВАНО: достаточно 1 совпадения вместо 2
+          this.log(`Reached bottom after ${i + 1} swipes (stable)`, opts.debug);
+          return;
         }
+        previousSource = currentSource;
       } catch (error) {
         this.log(`Scroll to bottom attempt ${i + 1} failed: ${error && error.message}`, opts.debug);
       }
@@ -172,8 +162,8 @@ class ScrollHelper {
     try {
       const element = await $(selector);
       // Используем короткий timeout т.к. элемент уже найден выше
-      await element.waitForExist({ timeout: 1000, interval: 500 });
-      await element.waitForDisplayed({ timeout: 1000, interval: 500 });
+      await element.waitForExist({ timeout: 1000, interval: 300 });  // ОПТИМИЗИРОВАНО: 300ms вместо 500ms
+      await element.waitForDisplayed({ timeout: 1000, interval: 300 });  // ОПТИМИЗИРОВАНО: 300ms вместо 500ms
       await element.click();
       this.log(`Successfully clicked element: ${selector}`, opts.debug);
       return true;

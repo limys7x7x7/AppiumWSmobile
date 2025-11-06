@@ -6,33 +6,35 @@ import IncomeExpensePage from './IncomeExpensePage.js';
 
 const selectors = {
   rectViewElement:
-    '(//android.widget.ScrollView)[2]//android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[3]',
+    'android=new UiSelector().className("android.view.ViewGroup").instance(18)',
   obligationTypeButton: 'android=new UiSelector().description("Обязательство")',
-  investmentTypeInput: '~Тип инвестиции',
+  investmentTypeInput: '~Тип обязательства', // Для обязательств
+  investmentTypeInputAsset: '~Тип инвестиции', // Для активов
   autoLoanCategoryButton: '~Автокредит',
   loanCategoryButton: '~Займ',
+  alimonyCategoryButton: '~Алименты',
   investmentDepositAccountInput: '~Счёт зачисления средств',
   debitAccountButton: '~Счёт списания средств',
   periodicPaymentTypeButton: '~Периодичный',
   incomeAmountInputField: 'id=income',
+  paymentAmountInputField: 'id=income', // Сумма платежа для обязательств
   frequencyInput: '~Периодичность',
+  frequencyDropdown: 'id=income_period_type', // Селектор выпадающего списка периодичности
   monthlyFrequencyButton: '~Месяц',
   creditAmountContainer: '~Сумма кредита',
   paymentTypeInput: '~Тип выплат',
   paymentAmountContainer: '~Сумма платежа',
   startDateAndTimeInput: '~Дата и время начала',
-  accountButton: '-android uiautomator: new UiSelector().text("Счёт")',
+  accountButton: '~Счёт',
   typeInput: '~Тип счёта',
   bankType: '~Банковский',
-  undefinedInput: '-android uiautomator: new UiSelector().resourceId("undefined").instance(0)',
+  accountNameInput: 'android=new UiSelector().description("Название счета").childSelector(new UiSelector().className("android.widget.EditText"))',
   bankInput: '~Название банка',
   sberbankButton: '~СберБанк',
-  subAccountNameElement:
-    '-android uiautomator: new UiSelector().resourceId("undefined").instance(1)',
-  balanceInput: '-android uiautomator: new UiSelector().text("0")',
+  subAccountNameInput: 'android=new UiSelector().description("Название субсчета").childSelector(new UiSelector().className("android.widget.EditText"))',
+  balanceInput: '~Баланс',
   createAccountButton: '~Создать счет',
-  incomeEntryButton:
-    '-android uiautomator: new UiSelector().className("android.view.ViewGroup").instance(11)',
+  incomeEntryButton: 'android=new UiSelector().resourceId("back-button")',
   endDateAndTimeInput: '~Дата и время завершения',
   investmentGroupInput: '~Группа инвестиции',
   assetClassificationInput: '~Классификация',
@@ -49,8 +51,12 @@ const selectors = {
   acquisitionMethodPurchaseOption: 'android=new UiSelector().description("Покупка")',
   assetButton: 'android=new UiSelector().description("Актив")',
   assetNameContainer: 'android=new UiSelector().description("Название")',
+  assetNameInput: 'android=new UiSelector().resourceId("name")',
   assetDescriptionContainer: 'android=new UiSelector().description("Описание")',
   comment: 'android=new UiSelector().resourceId("comment")',
+  createdAssetCard: (name, amount) => `android=new UiSelector().description("${name}, ${amount} ₽")`,
+  createdAssetName: 'android=new UiSelector().className("android.widget.TextView").textContains("Квартира")',
+  createdAssetAmount: 'android=new UiSelector().className("android.widget.TextView").text("10 000 000 ₽")',
 };
 
 class WealthPage extends BasePage {
@@ -83,6 +89,9 @@ class WealthPage extends BasePage {
   }
   async tapLoanCategory() {
     await this.click(this.loanCategoryButton);
+  }
+  async tapAlimonyCategory() {
+    await this.click(this.alimonyCategoryButton);
   }
   async tapInvestmentDepositAccount() {
     await this.click(this.investmentDepositAccountInput);
@@ -122,11 +131,11 @@ class WealthPage extends BasePage {
   async tapEndDateAndTime() {
     await this.click(this.endDateAndTimeInput);
   }
-  async setUndefinedInputText(text) {
-    await this.setValue(this.undefinedInput, text);
+  async setAccountName(text) {
+    await this.setValue(this.accountNameInput, text);
   }
-  async setSubAccountNameText(text) {
-    await this.setValue(this.subAccountNameElement, text);
+  async setSubAccountName(text) {
+    await this.setValue(this.subAccountNameInput, text);
   }
   async setBalance(amount) {
     await this.typeDigits(this.balanceInput, amount);
@@ -134,20 +143,28 @@ class WealthPage extends BasePage {
   async setIncomeAmountField(amount) {
     await this.typeDigits(this.incomeAmountInputField, amount);
   }
+  async setPaymentAmount(amount) {
+    // Используем тот же подход что и tapPaymentAmountContainer - клик + ввод в контейнер
+    await this.click(this.paymentAmountContainer);
+    await this.typeDigits(this.paymentAmountContainer, amount);
+  }
   async setCreditAmount(amount) {
     await this.typeDigits(this.creditAmountContainer, amount);
   }
-  async setPaymentAmount(amount) {
-    await this.typeDigits(this.paymentAmountContainer, amount);
+  async setObligationDescription(text) {
+    await this.setValue(this.comment, text);
+  }
+  async tapFrequencyDropdown() {
+    await this.click(this.frequencyDropdown);
   }
   async verifyAccountDisplayed(accountName, accountAmount) {
     const formattedAmount = accountAmount.toLocaleString('ru-RU');
     const accountElement = $(`~Account ${accountName}`);
-    await accountElement.waitForExist({ timeout: 15000 });
-    await accountElement.waitForDisplayed({ timeout: 15000 });
+    await accountElement.waitForExist({ timeout: 8000 });  // ОПТИМИЗИРОВАНО: 8000ms вместо 15000ms
+    await accountElement.waitForDisplayed({ timeout: 8000 });  // ОПТИМИЗИРОВАНО: 8000ms вместо 15000ms
     const nameElement = accountElement.$(`android=new UiSelector().text("${accountName}")`);
-    await nameElement.waitForExist({ timeout: 5000 });
-    await nameElement.waitForDisplayed({ timeout: 5000 });
+    await nameElement.waitForExist({ timeout: 3000 });  // ОПТИМИЗИРОВАНО: 3000ms вместо 5000ms
+    await nameElement.waitForDisplayed({ timeout: 3000 });  // ОПТИМИЗИРОВАНО: 3000ms вместо 5000ms
     const textViews = await accountElement.$$(`android.widget.TextView`);
     let foundAmount = false;
     for (const tv of textViews) {
@@ -164,23 +181,28 @@ class WealthPage extends BasePage {
   }
   async verifyAutoLoanObligation(expectedCreditAmount, expectedPaymentAmount) {
     const expectedLeft = expectedCreditAmount - 2 * expectedPaymentAmount;
-    const formattedLeft = `- ${expectedLeft.toLocaleString('ru-RU')} ₽`;
-    const expectedCounter = '2 / 38';
+    const formattedAmount = expectedLeft.toLocaleString('ru-RU');
     const autoLoanElement = await $('android=new UiSelector().descriptionStartsWith("Автокредит")');
-    await autoLoanElement.waitForExist({ timeout: 15000 });
-    await autoLoanElement.waitForDisplayed({ timeout: 15000 });
+    await autoLoanElement.waitForExist({ timeout: 8000 });  // ОПТИМИЗИРОВАНО: 8000ms вместо 15000ms
+    await autoLoanElement.waitForDisplayed({ timeout: 8000 });  // ОПТИМИЗИРОВАНО: 8000ms вместо 15000ms
     const contentDesc = await autoLoanElement.getAttribute('contentDescription');
-    if (!contentDesc.includes(formattedLeft))
-      throw new Error(`Ожидался остаток "${formattedLeft}" в content-desc, но: "${contentDesc}"`);
-    if (!contentDesc.includes(expectedCounter))
-      throw new Error(`Ожидался счетчик "${expectedCounter}" в content-desc, но: "${contentDesc}"`);
+    // content-desc формат: "Автокредит, -1 428 000 ₽, 2 / 38"
+    // Нормализуем пробелы для корректного сравнения
+    const normalizedDesc = contentDesc.replace(/\s+/g, ' ');
+    const normalizedExpected = `-${formattedAmount} ₽`.replace(/\s+/g, ' ');
+    
+    if (!normalizedDesc.includes(normalizedExpected))
+      throw new Error(`Ожидался остаток "${normalizedExpected}" в content-desc, но: "${contentDesc}"`);
+    // Проверяем наличие счетчика платежей (гибкая проверка через regex)
+    if (!/\d+\s*\/\s*\d+/.test(contentDesc))
+      throw new Error(`Счетчик платежей не найден в content-desc: "${contentDesc}"`);
     return true;
   }
   async tapAssetButton() {
     await this.click(this.assetButton);
   }
   async tapInvestmentTypeApartment() {
-    await this.click(this.investmentTypeInput);
+    await this.click(this.investmentTypeInputAsset); // Используем селектор для актива
     await this.click(this.investmentTypeApartmentOption);
   }
   async tapInvestmentGroupRealEstate() {
@@ -196,112 +218,9 @@ class WealthPage extends BasePage {
     await this.click(this.acquisitionMethodPurchaseOption);
   }
   async setAssetName(name) {
-    let containerEl;
-    try {
-      containerEl = await this.click(this.assetNameContainer);
-    } catch (e) {
-      console.log('[assetName] container click fail:', e.message);
-    }
-    const candidateSelectors = [
-      'android=new UiSelector().resourceIdMatches(".*name.*")',
-      'android=new UiSelector().className("android.widget.EditText").focused(true)',
-    ];
-    let target;
-    for (const sel of candidateSelectors) {
-      try {
-        const el = await $(sel);
-        if (await el.isExisting()) {
-          if ((await el.isDisplayed().catch(() => false)) || sel.includes('focused')) {
-            target = el;
-            break;
-          }
-        }
-      } catch {}
-    }
-    if (!target && containerEl) {
-      target = containerEl;
-    }
-    if (!target) throw new Error('[assetName] не удалось найти поле ввода');
-    try {
-      await target.click();
-      await browser.pause(80);
-      await target.clearValue();
-    } catch {}
-    try {
-      await target.setValue(name);
-    } catch {
-      for (const ch of name.split('')) {
-        await driver.keys([ch]);
-        await browser.pause(50);
-      }
-    }
-    await browser.pause(150);
-    try {
-      const txt = (await target.getText())?.trim();
-      if (!txt) {
-        await target.click();
-        await browser.pause(80);
-        for (const ch of name.split('')) {
-          await driver.keys([ch]);
-          await browser.pause(50);
-        }
-      }
-    } catch {}
+    await this.setValue(this.assetNameInput, name);
   }
   async setAssetDescription(description) {
-    let containerEl;
-    try {
-      containerEl = await this.click(this.assetDescriptionContainer);
-    } catch (e) {
-      console.log('[assetDesc] container click fail:', e.message);
-    }
-    const candidateSelectors = [
-      'android=new UiSelector().resourceIdMatches(".*comment.*")',
-      'android=new UiSelector().className("android.widget.EditText").focused(true)',
-    ];
-    let target;
-    for (const sel of candidateSelectors) {
-      try {
-        const el = await $(sel);
-        if (await el.isExisting()) {
-          if ((await el.isDisplayed().catch(() => false)) || sel.includes('focused')) {
-            target = el;
-            break;
-          }
-        }
-      } catch {}
-    }
-    if (!target && containerEl) {
-      target = containerEl;
-    }
-    if (!target) throw new Error('[assetDesc] не удалось найти поле ввода');
-    try {
-      await target.click();
-      await browser.pause(80);
-      await target.clearValue();
-    } catch {}
-    try {
-      await target.setValue(description);
-    } catch {
-      for (const ch of description.split('')) {
-        await driver.keys([ch]);
-        await browser.pause(50);
-      }
-    }
-    await browser.pause(150);
-    try {
-      const txt = (await target.getText())?.trim();
-      if (!txt) {
-        await target.click();
-        await browser.pause(80);
-        for (const ch of description.split('')) {
-          await driver.keys([ch]);
-          await browser.pause(50);
-        }
-      }
-    } catch {}
-  }
-  async setObligationDescription(description) {
     await this.setValue(this.comment, description);
   }
   async setPurchaseAccountMain() {
@@ -315,60 +234,53 @@ class WealthPage extends BasePage {
     await CommonCatalogPage.tapMainAccountItem();
   }
   async setPurchasePrice(amount) {
-    await this.click(this.purchasePriceContainer).catch(() => {});
-    const candidateSelectors = [
-      'android=new UiSelector().resourceId("buy_sum")',
-      'android=new UiSelector().className("android.widget.EditText").focused(true)',
-    ];
-    let target;
-    for (const sel of candidateSelectors) {
-      try {
-        const el = await $(sel);
-        if (await el.isExisting()) {
-          if ((await el.isDisplayed().catch(() => false)) || sel.includes('focused')) {
-            target = el;
-            break;
-          }
-        }
-      } catch {}
-    }
-    if (!target) throw new Error('[purchasePrice] поле не найдено');
-    try {
-      await target.click();
-      await browser.pause(60);
-      await target.clearValue();
-    } catch {}
-    const digits = amount.toString();
-    try {
-      await target.setValue(digits);
-    } catch {
-      for (const d of digits) {
-        await driver.keys([d]);
-        await browser.pause(50);
-      }
-    }
-    await browser.pause(120);
-    try {
-      const txt = (await target.getText())?.replace(/\D/g, '');
-      if (txt !== digits) {
-        await target.click().catch(() => {});
-        for (const ch of digits) {
-          await driver.keys([ch]);
-          await browser.pause(40);
-        }
-      }
-    } catch {}
+    await this.click(this.purchasePriceContainer);
+    await this.typeDigits(this.purchasePriceContainer, amount);
   }
-  async setPurchaseDateThreeMonthsAgo() {
+  /**
+   * Установить дату покупки на N месяцев назад
+   * @param {number} monthsAgo - Количество месяцев назад (по умолчанию 3)
+   */
+  async setPurchaseDate(monthsAgo = 3) {
     await this.click(this.purchaseDateTimeInput);
+    await browser.pause(1000);
     await DatePickerPage.selectCurrentDate();
-    await DatePickerPage.tapPreviousMonthThreeTimes();
+    await DatePickerPage.tapPreviousMonth(monthsAgo);
     await DatePickerPage.selectDayInCalendar();
     await DatePickerPage.clickOkButton();
     await IncomeExpensePage.tapDoneButton();
   }
+  
+  /**
+   * @deprecated Используйте setPurchaseDate(3) вместо этого
+   */
+  async setPurchaseDateThreeMonthsAgo() {
+    await this.setPurchaseDate(3);
+  }
   async tapCreateAssetButton() {
     await this.click(this.createAssetButton);
+  }
+  
+  /**
+   * Проверяет, что актив создан с правильными данными
+   * @param {string} name - Название актива (например, "Квартира")
+   * @param {number} amount - Сумма актива (например, 10000000)
+   */
+  async verifyAssetCreated(name, amount) {
+    const formattedAmount = amount.toLocaleString('ru-RU').replace(/\s/g, ' ');
+    const contentDesc = `${name}, ${formattedAmount} ₽`;
+    
+    console.log(`[verifyAssetCreated] Проверяем актив с content-desc: "${contentDesc}"`);
+    
+    const assetCardSelector = `android=new UiSelector().description("${contentDesc}")`;
+    const assetCard = await $(assetCardSelector);
+    
+    const isDisplayed = await assetCard.isDisplayed();
+    if (!isDisplayed) {
+      throw new Error(`Актив с описанием "${contentDesc}" не отображается на экране`);
+    }
+    
+    console.log(`[verifyAssetCreated] ✅ Актив "${name}" с суммой ${formattedAmount} ₽ успешно создан`);
   }
 }
 

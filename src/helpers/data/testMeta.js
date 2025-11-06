@@ -10,6 +10,7 @@ import {
 export function addTestMeta(params) {
   const ownerEmail = params && params.ownerData && params.ownerData.email;
   const ownerPassword = params && params.ownerData && params.ownerData.password;
+  const ownerPinCode = params && params.ownerData && params.ownerData.pinCode;
 
   switch (params.type) {
     case 'registration': {
@@ -18,10 +19,12 @@ export function addTestMeta(params) {
       addStory('Регистрация нового владельца');
       addSeverity('critical');
       addDescription(
-        `\n<div>\n  <h3>Цель теста</h3>\n  <p>Проверить возможность регистрации нового владельца и получение кода подтверждения.</p>\n  <ul>\n    <li>Email: <strong>${
+        `\n<div>\n  <h3>Цель теста</h3>\n  <p>Проверить возможность регистрации нового владельца, получение кода подтверждения и установку PIN-кода.</p>\n  <ul>\n    <li>Email: <strong>${
           ownerEmail || ''
         }</strong></li>\n    <li>Пароль: <strong>${
           ownerPassword || ''
+        }</strong></li>\n    <li>PIN-код: <strong>${
+          ownerPinCode || ''
         }</strong></li>\n  </ul>\n</div>\n        `,
         'html',
       );

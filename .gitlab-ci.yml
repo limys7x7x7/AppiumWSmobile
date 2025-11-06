@@ -1,39 +1,45 @@
 variables:
-  APK_URL: "https://github.com/capysta2016/AppiumWSmobile/releases/download/V1.0.0/build-1759958172031.apk"
+  IMAGE_TAG: $CI_REGISTRY_IMAGE:latest
+  # APK теперь хранится в GitLab Package Registry
+  APK_URL: "https://gitlab.whiteswan.finance/olegstan/whiteswan-mobile-test/-/packages/generic/whiteswan-apk/1761924328199/app.apk"
   APK_PATH: "src/apps/app.apk"
   APP_PACKAGE: "com.fin.whiteswan"
   APP_ACTIVITY: "com.fin.whiteswan.MainActivity"
   NODE_VERSION: "20"
 
 stages:
-  - test
-  - deploy  # Для публикации Allure отчёта
-  - manual_apk   # Ручная загрузка/публикация APK (перед сборкой образа)
-  - manual_build # Ручные задачи (сборка образа) в самом конце
+  - manual_build  # Сборка Docker образа
+  - test          # Запуск тестов
+  - report        # Отправка уведомлений
+  - deploy        # Публикация Allure отчёта
 
-workflow:
-  rules:
-    - if: $CI_COMMIT_BRANCH
-    - if: $CI_MERGE_REQUEST_IID
-
-build_image:
+build-image:
   stage: manual_build
-  image: docker:latest
+  image: docker:24.0.5
   tags:
     - android
+  when: manual
+  allow_failure: true
+  services:
+    - name: docker:24.0.5-dind
+      alias: docker
+  before_script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
   script:
-    - echo $DOCKERHUB_PASSWORD | docker login -u $DOCKERHUB_USERNAME --password-stdin
-    - docker build -t andreydocker777/whiteswan-mobile-test:latest .
-    - docker push andreydocker777/whiteswan-mobile-test:latest
-  when: manual  # Запускается только вручную
+    - set -e
+    - echo "Building image:$IMAGE_TAG"
+    - docker build -t "$IMAGE_TAG" -f Dockerfile .
+    - docker push "$IMAGE_TAG"
   only:
-    - main
+    refs:
+      - master
+      - main
 
-run_tests:
+appium-tests:
   stage: test
   tags:
     - android
-  image: andreydocker777/whiteswan-mobile-test:latest
+  image: $CI_REGISTRY_IMAGE:latest
   before_script: |
     cd $CI_PROJECT_DIR
     echo "Check emulator component in SDK:" && sdkmanager --list | grep emulator || echo "Emulator component not found in SDK!"
@@ -54,6 +60,8 @@ run_tests:
     echo "Appium path: $(which appium)"
     echo "Node version: $(node --version)"
     echo "NPM version: $(npm --version)"
+    echo "Java version: $(java -version 2>&1 | head -n 1)"
+    echo "Allure version: $(allure --version)"
     appium driver list --installed || echo "No appium drivers"
     echo "KVM modules loaded:" && lsmod | grep kvm || echo "No kvm module"
     echo "CPU virtualization flags:" && egrep -c '(vmx|svm)' /proc/cpuinfo
@@ -104,8 +112,8 @@ run_tests:
     # Download APK (use API endpoint to ensure auth works in CI)
     echo "Downloading APK..."
     mkdir -p src/apps
-    PACKAGE_NAME="whiteswan-app"
-    PACKAGE_VERSION="1.0.0"
+    PACKAGE_NAME="whiteswan-apk"
+    PACKAGE_VERSION="1761924328199"
     API_APK_URL="$CI_SERVER_URL/api/v4/projects/$CI_PROJECT_ID/packages/generic/$PACKAGE_NAME/$PACKAGE_VERSION/app.apk"
     echo "Primary API URL: $API_APK_URL"
     # Try primary (API) URL with JOB-TOKEN header
@@ -130,7 +138,8 @@ run_tests:
     echo "Emulator setup complete"
     # Install project dependencies
     echo "Installing project dependencies..."
-    npm install --omit=optional --no-audit --no-fund
+    npm ci
+    
     # Verify critical dependencies
     echo "Verifying installation..."
     ls -la node_modules/@wdio/allure-reporter/ || echo "WARNING: allure-reporter not found"
@@ -138,11 +147,15 @@ run_tests:
     ls -la node_modules/webdriverio/ || echo "WARNING: webdriverio not found"
   
   script:
-    # Запускаем тесты и не падаем если они провалились
-    - npm run test:ci || true
+    - set -e
+    - echo "Using image:$CI_JOB_IMAGE"
+    - REPORT_DIR="allure-report-${CI_PIPELINE_ID}-${CI_COMMIT_SHORT_SHA}"
+    - echo "Creating unique report directory:$REPORT_DIR"
+    - npm run test || true
+    - npx allure generate ./allure-results -o "./$REPORT_DIR" --clean || true
+    - echo "export REPORT_DIR_NAME=$REPORT_DIR" > report_info.env
 
   after_script:
-    # Завершение работы эмулятора (логcat не запускался, поэтому нет вывода и kill PID)
     - adb -s emulator-5554 emu kill || true
     - killall -9 emulator || true
     - killall -9 qemu-system-x86_64-headless || true
@@ -150,106 +163,99 @@ run_tests:
   artifacts:
     when: always
     paths:
+      - "allure-report-*"
+      - report_info.env
       - allure-results/
       - emulator.log
-      - allure-report/
-      - emulator.log
-    expire_in: 1 week
+    expire_in: 5 days
+  
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: always
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: always
+    - when: never
 
-pages:
-  stage: deploy
+send_telegram_notification:
+  stage: report
+  image: $CI_REGISTRY_IMAGE:latest
   tags:
     - android
-  image: node:20
   dependencies:
-    - run_tests
-  when: always
+    - appium-tests
   script:
-    - echo "========================================="
-    - echo "STEP 1 Checking allure-results"
-    - echo "========================================="
-    - ls -la allure-results/ || echo "ERROR allure-results not found"
-    - echo "Files in allure-results"
-    - find allure-results -type f -name "*.json" | head -10 || echo "No JSON files"
-    - echo "Total result files" 
-    - find allure-results -name "*-result.json" 2>/dev/null | wc -l || echo "0"
-    - echo "========================================="
-    - echo "STEP 2 Installing Java and Allure"
-    - echo "========================================="
-    - apt-get update && apt-get install -y default-jre
-    - java -version
-    - npm install -g allure-commandline --save-dev
-    - allure --version
-    - echo "========================================="
-    - echo "STEP 3 Generating Allure report"
-    - echo "========================================="
-    - allure generate allure-results --clean -o .
-    - echo "========================================="
-    - echo "STEP 4 Verifying generated report"
-    - echo "========================================="
-    - ls -la
-    - echo "Checking index.html"
-    - test -f index.html && echo "index.html EXISTS" || (echo "ERROR index.html NOT FOUND" && exit 1)
-    - echo "Report size"
-    - du -sh .
-    - echo "First 10 files in root"
-    - find . -maxdepth 1 -type f | head -10
-    - echo "========================================="
-    - echo "Report generation completed"
-    - echo "========================================="
-    - |
-      echo ""
-      echo "=================================================="
-      echo "📊 ALLURE REPORT IS READY!"
-      echo "=================================================="
-      echo ""
-      echo "🌐 Browse report online:"
-      echo "   http://91.228.224.121:8092/olegstan/whiteswan-mobile-test"
-      echo ""
-      echo "📄 Open index.html directly:"
-      echo "   http://91.228.224.121:8092/olegstan/whiteswan-mobile-test/index.html"
-      echo ""
-      echo "📥 Download full report:"
-      echo "   http://91.228.224.121:8092/olegstan/whiteswan-mobile-test/app.js"
-      echo "=================================================="
-  artifacts:
-    paths:
-      - index.html
-      - app.js
-      - styles.css
-      - data/
-      - export/
-      - history/
-      - plugin/
-      - widgets/
-    expose_as: 'Allure Report'
-    name: "allure-report-$CI_COMMIT_REF_NAME-$CI_COMMIT_SHORT_SHA"
-  only:
-    - main
+    - ls -la allure-results/ || echo "No allure-results directory"
+    - bash send-telegram-notification.sh
+  when: always
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: always
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: always
+    - when: never
 
-# Простой job: положить APK в GitLab (Generic Package Registry) ОДИН РАЗ
-# 1. Нажми вручную этот job на ветке main (when: manual)
-# 2. Он скачает APK из GitHub и загрузит в ваш GitLab Registry
-# 3. Возьмёшь ссылку из лога и заменишь переменную APK_URL на внутреннюю
-store_apk_internal:
-  stage: manual_apk
-  image: curlimages/curl:latest
-  when: manual
+allure:
+  stage: deploy
+  image: $CI_REGISTRY_IMAGE:latest
   tags:
     - android
+  dependencies:
+    - appium-tests
   script:
+    - echo "🚀 Publishing report to Allure repository"
+    - echo "Pipeline ${CI_PIPELINE_ID} - Publishing to Allure repo for Pages"
+    - git config --global http.sslVerify false
+    - git config --global user.email "ci@appium-mobile.local"
+    - git config --global user.name "Appium CI"
+    - echo "📥 Cloning allure repository..."
+    - rm -rf allure-repo
     - |
-      set -e
-      echo "Скачиваем исходный APK из GitHub..."
-      curl -f -L -o app.apk "$APK_URL"
-      ls -lh app.apk
-      echo "Загружаем в GitLab Generic Package Registry..."
-      PACKAGE_NAME="whiteswan-app"
-      PACKAGE_VERSION="1.0.0" # Можешь поменять на реальную версию приложения
-      UPLOAD_URL="$CI_SERVER_URL/api/v4/projects/$CI_PROJECT_ID/packages/generic/$PACKAGE_NAME/$PACKAGE_VERSION/app.apk"
-      curl --fail --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file app.apk "$UPLOAD_URL"
-      INTERNAL_URL="$CI_SERVER_URL/$CI_PROJECT_PATH/-/packages/generic/$PACKAGE_NAME/$PACKAGE_VERSION/app.apk"
-      echo "Готово. Внутренняя ссылка для APK: $INTERNAL_URL"
-      echo "Теперь можешь поменять переменную APK_URL вверху файла на: $INTERNAL_URL"
-  only:
-    - main
+      # Замените URL на ваш Allure репозиторий для Pages
+      ALLURE_REPO_URL="https://oauth2:${GITLAB_TOKEN}@gitlab.whiteswan.finance/develop/allurewsmobile.git"
+      if ! git clone "$ALLURE_REPO_URL" allure-repo; then
+        echo "⚠️ Clone failed, creating new structure..."
+        mkdir -p allure-repo
+        cd allure-repo
+        git init
+        git remote add origin "$ALLURE_REPO_URL"
+        echo "# Allure Reports - Appium Mobile" > README.md
+        git add README.md
+        git commit -m "Initial commit"
+        cd ..
+      fi
+    - cd allure-repo
+    - git checkout main 2>/dev/null || git checkout -b main
+    - PIPELINE_DIR="reports/pipelinemobile-${CI_PIPELINE_ID}"
+    - echo "📁 Creating directory:${PIPELINE_DIR}"
+    - mkdir -p "${PIPELINE_DIR}"
+    - ALLURE_DIR="../allure-report-${CI_PIPELINE_ID}-${CI_COMMIT_SHORT_SHA}"
+    - |
+      if [ -d "${ALLURE_DIR}" ]; then
+        echo "📋 Copying Allure report from ${ALLURE_DIR}..."
+        cp -r "${ALLURE_DIR}"/* "${PIPELINE_DIR}/"
+        echo "✅ Report copied successfully"
+      else
+        echo "❌ No Allure report found at ${ALLURE_DIR}!"
+        echo "<h1>Report for Pipeline ${CI_PIPELINE_ID}</h1><p>Report generation failed</p>" > "${PIPELINE_DIR}/index.html"
+      fi
+    - git add .
+    - |
+      if git diff --staged --quiet; then
+        echo "No changes to commit"
+      else
+        git commit -m "Add mobile test report for Pipeline ${CI_PIPELINE_ID}"
+        echo "Pushing to allure repository..."
+        git push origin main
+        echo "✅ Successfully pushed to allure repository!"
+      fi
+    - echo "✅ Report should be available via Allure repo Pages!"
+    - cd ..
+  artifacts:
+    paths: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: always
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: always
+    - when: never
+

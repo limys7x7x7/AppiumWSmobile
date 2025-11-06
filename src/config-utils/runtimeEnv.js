@@ -174,7 +174,7 @@ export function buildCapabilities({ execTimeout = 5000 } = {}) {
   const platformVersion = resolvePlatformVersion(execTimeout);
 
   // Timeouts (env-overridable)
-  const newCommandTimeout = readIntEnv('NEW_COMMAND_TIMEOUT_SEC', 120);
+  const newCommandTimeout = readIntEnv('NEW_COMMAND_TIMEOUT_SEC', 120);  // 2 минуты для ожидания email кодов
   const adbExecTimeout = readIntEnv(
     'ADB_EXEC_TIMEOUT_MS',
     // Provide larger default in CI because cold start is slower without KVM
@@ -241,9 +241,8 @@ export function buildCapabilities({ execTimeout = 5000 } = {}) {
   }
 
   // Optional extended timeouts (only attach if defined)
-  const androidInstallTimeout = process.env.ANDROID_INSTALL_TIMEOUT_MS;
-  if (androidInstallTimeout && Number(androidInstallTimeout) > 0)
-    baseCaps['appium:androidInstallTimeout'] = Number(androidInstallTimeout);
+  const androidInstallTimeout = readIntEnv('ANDROID_INSTALL_TIMEOUT_MS', 180000); // 3 минуты по умолчанию
+  baseCaps['appium:androidInstallTimeout'] = androidInstallTimeout;
   const uia2ServerInstallTimeout = process.env.UIA2_SERVER_INSTALL_TIMEOUT_MS;
   if (uia2ServerInstallTimeout && Number(uia2ServerInstallTimeout) > 0)
     baseCaps['appium:uiautomator2ServerInstallTimeout'] = Number(uia2ServerInstallTimeout);
@@ -265,9 +264,9 @@ export function buildCapabilities({ execTimeout = 5000 } = {}) {
     baseCaps['appium:uiautomator2ServerLaunchTimeout'] = 30000;
   }
 
-  // Отключаем вообще захват logcat, чтобы убрать шум (строки mapper.ranchu и пр.)
-  // Можно вернуть включение, установив DISABLE_LOGCAT_CAPTURE=false.
-  if (process.env.DISABLE_LOGCAT_CAPTURE !== 'false') {
+  // Включаем захват logcat для сетевого мониторинга
+  // Можно отключить, установив DISABLE_LOGCAT_CAPTURE=true.
+  if (process.env.DISABLE_LOGCAT_CAPTURE === 'true') {
     baseCaps['appium:skipLogcatCapture'] = true;
   }
 

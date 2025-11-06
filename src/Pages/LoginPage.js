@@ -1,19 +1,14 @@
 import BasePage from './BasePage.js';
 import { $ } from '@wdio/globals';
 
+// Глобальная переменная для отслеживания состояния полей авторизации
+let credentialsFilledFromPreviousTest = false;
+
 const selectors = {
-  actionButton: [
-    '(//android.widget.FrameLayout[@resource-id="android:id/content"]//android.widget.ScrollView[1]//android.view.ViewGroup[@clickable="true"])[1]',
-    '//android.widget.ScrollView[1]//android.view.ViewGroup[@index="1" and @clickable="true"]',
-    '-android uiautomator: new UiSelector().className("android.view.ViewGroup").instance(11)',
-    '//android.widget.FrameLayout[@resource-id="android:id/content"]/android.widget.FrameLayout/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[2]/android.view.ViewGroup/android.widget.ScrollView/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup/android.widget.ScrollView/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[2]',
-    '-android uiautomator: new UiSelector().className("android.view.ViewGroup").clickable(true).instance(1)',
-    '-android uiautomator: new UiSelector().className("android.view.ViewGroup").instance(16)',
-  ],
+  actionButton: 'android=new UiSelector().resourceId("gear-env")',
   productionServerEnvironment: '//android.view.ViewGroup[@content-desc="Окружение"]',
   testServer: '~Тестовый сервер',
-  complexButton:
-    '(//android.widget.ScrollView)[2]//android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[2]',
+  complexButton: 'android=new UiSelector().resourceId("back-button")',
   registrationButton: '~Регистрация',
   emailInput: '~Введите Email',
   passwordInput: '~Пароль',
@@ -25,7 +20,7 @@ const selectors = {
     '//android.view.ViewGroup[@content-desc="Введите Email"]/android.widget.EditText',
   passwordInputLogin: '//android.view.ViewGroup[@content-desc="Пароль"]/android.widget.EditText',
   loginButton: '//android.view.ViewGroup[@content-desc="Войти"]',
-  forgotPasswordLink: '-android uiautomator: new UiSelector().text("Забыли пароль?")',
+  forgotPasswordLink: '~Забыли пароль?',
   emailInputFieldForgot:
     '//android.view.ViewGroup[@content-desc="Введите Email"]/android.widget.EditText',
   sendCodeButton: '~Отправить код',
@@ -36,37 +31,21 @@ const selectors = {
   confirmNewPasswordInput:
     '//android.view.ViewGroup[@content-desc="Подтвердите новый пароль"]/android.widget.EditText',
   saveButtonNext: '~Сохранить',
-  backButtonIcon: 'android=new UiSelector().className("android.view.ViewGroup").instance(18)',
+  profileButton: 'android=new UiSelector().className("android.view.ViewGroup").instance(18)',
   logoutButton: '~Выйти',
   startButton: '//android.view.ViewGroup[@content-desc="Начать"]',
+  
+  // ===== ЭКРАН "ПРИДУМАЙТЕ КОД ДОСТУПА" =====
+  accessCodeTitle: 'android=new UiSelector().text("Придумайте код доступа")',
+  pinDigit1: 'android=new UiSelector().description("1")',
+  pinDigit2: 'android=new UiSelector().description("2")',
+  pinDigit3: 'android=new UiSelector().description("3")',
+  pinDigit4: 'android=new UiSelector().description("4")',
 };
 
 class LoginPage extends BasePage {
-  async findActionButton(timeout = 8000) {
-    const candidates = Array.isArray(selectors.actionButton)
-      ? selectors.actionButton
-      : [selectors.actionButton];
-    
-    for (const selector of candidates) {
-      try {
-        const element = await $(selector);
-        await element.waitForDisplayed({ timeout: 2000 });
-        if (await element.isDisplayed()) {
-          console.log(`[LoginPage] actionButton найдена селектором: ${selector}`);
-          return { found: true, selector, element };
-        }
-      } catch {}
-    }
-    return { found: false, selector: null, element: null };
-  }
-
   async tapActionButton() {
-    const result = await this.findActionButton();
-    if (result.found) {
-      await result.element.click();
-    } else {
-      throw new Error('actionButton not found with any selector');
-    }
+    await this.click(this.actionButton);
   }
   async tapProductionServerEnvironment() {
     await this.click(this.productionServerEnvironment);
@@ -86,80 +65,124 @@ class LoginPage extends BasePage {
   async tapConfirmButton() {
     await this.click(this.confirmButton);
   }
-  async tapBackButton() {
-    await this.click(this.backButtonIcon);
+  async tapProfileButton() {
+    await this.click(this.profileButton);
   }
   async tapLogoutButton() {
     await this.click(this.logoutButton);
   }
   async tapStartButton() {
-    const candidates = [
-      '//android.view.ViewGroup[@content-desc="Начать"]',
-      '~Начать',
-      '-android uiautomator: new UiSelector().description("Начать")',
-    ];
-    let buttonElement = null;
-    for (const sel of candidates) {
-      try {
-        const el = $(sel);
-        await el.waitForDisplayed({ timeout: 3000 });
-        if (await el.isDisplayed()) {
-          buttonElement = el;
-          console.log(`[LoginPage] Используем селектор для кнопки "Начать": ${sel}`);
-          break;
-        }
-      } catch {}
-    }
+    const buttonElement = await this.getStartButtonElement();
     if (buttonElement) {
-      // Сначала делаем свайпы пока кнопка не станет clickable
-      await this.performOnboardingSwipesUntilEnabled(buttonElement);
-      
-      // Увеличенный timeout для CI
-      const clickableTimeout = process.env.CI ? 20000 : 10000;
-      console.log(`[LoginPage] Ждём пока кнопка станет clickable (timeout: ${clickableTimeout}ms)...`);
-      
-      try {
-        await browser.waitUntil(
-          async () => {
-            const clickableAttr = await buttonElement.getAttribute('clickable');
-            const clickable = clickableAttr === 'true';
-            if (!clickable) console.log('[LoginPage] Кнопка еще не кликабельна, ждём...');
-            return clickable;
-          },
-          {
-            timeout: clickableTimeout,
-            interval: 500,
-            timeoutMsg: `Кнопка "Начать" не стала clickable за ${clickableTimeout}ms после свайпов`,
-          },
-        );
-        console.log('[LoginPage] Кнопка стала clickable, кликаем...');
-        await buttonElement.click();
-      } catch (timeoutError) {
-        console.warn('[LoginPage] Timeout при ожидании clickable, пробуем клик по координатам...');
-        const location = await buttonElement.getLocation();
-        const size = await buttonElement.getSize();
-        const x = location.x + size.width / 2;
-        const y = location.y + size.height / 2;
-        console.log(`[LoginPage] Координаты клика: x=${x}, y=${y}`);
-        // Используем performActions вместо устаревшего touchAction
-        await browser.performActions([
-          {
-            type: 'pointer',
-            id: 'finger1',
-            parameters: { pointerType: 'touch' },
-            actions: [
-              { type: 'pointerMove', duration: 0, x, y },
-              { type: 'pointerDown', button: 0 },
-              { type: 'pause', duration: 100 },
-              { type: 'pointerUp', button: 0 },
-            ],
-          },
-        ]);
-        await browser.releaseActions();
-      }
-    } else {
-      throw new Error('Кнопка "Начать" не найдена');
+      await buttonElement.click();
+      return true;
     }
+    return false;
+  }
+
+  async getStartButtonElement() {
+    // Ищем только кнопку с content-desc "Начать"
+    const selector = '//android.view.ViewGroup[@content-desc="Начать"]';
+    try {
+      const el = $(selector);
+      // Не используем waitForDisplayed - проверяем сразу
+      const exists = await el.isExisting();
+      if (exists) {
+        const displayed = await el.isDisplayed();
+        if (displayed) {
+          // Проверяем, что это не кнопка "Далее"
+          const desc = await el.getAttribute('content-desc');
+          if (desc === 'Начать') {
+            return el;
+          }
+        }
+      }
+    } catch {}
+    return null;
+  }
+
+  async isStartButtonActive() {
+    const buttonElement = await this.getStartButtonElement();
+    if (!buttonElement) return false;
+    const clickableAttr = await buttonElement.getAttribute('clickable');
+    return clickableAttr === 'true';
+  }
+
+  async performOnboardingWaitForStartButton(timeout = 30000, interval = 200) {
+    const start = Date.now();
+    while (Date.now() - start < timeout) {
+      try {
+        // Ищем кнопку напрямую без дополнительных ожиданий
+        const selector = '//android.view.ViewGroup[@content-desc="Начать"]';
+        const el = await $(selector);
+        
+        // Проверяем существование и видимость
+        const exists = await el.isExisting();
+        if (exists) {
+          const displayed = await el.isDisplayed();
+          if (displayed) {
+            // Пытаемся кликнуть СРАЗУ, пока элемент не стал stale
+            try {
+              await el.click();
+              console.log('[LoginPage] Кнопка "Начать" найдена и нажата');
+              return true;
+            } catch (clickErr) {
+              // Если stale element или элемент исчез - просто продолжаем цикл
+              if (clickErr.message.includes('stale element') || clickErr.message.includes('not found')) {
+                console.log('[LoginPage] Элемент стал stale или исчез, повторяем попытку...');
+              } else {
+                throw clickErr;
+              }
+            }
+          }
+        }
+      } catch (err) {
+        // Логируем только неожиданные ошибки
+        if (!err.message.includes('not found') && !err.message.includes('stale element')) {
+          console.log(`[LoginPage] Ошибка при поиске/клике кнопки "Начать": ${err.message}`);
+        }
+      }
+      await browser.pause(interval);
+    }
+    return false;
+  }
+
+  async getNextButtonElement() {
+    const selector = '//android.view.ViewGroup[@content-desc="Далее"]';
+    try {
+      const el = $(selector);
+      await el.waitForDisplayed({ timeout: 1000 });
+      if (await el.isDisplayed()) {
+        const desc = await el.getAttribute('content-desc');
+        if (desc === 'Далее') {
+          return el;
+        }
+      }
+    } catch {}
+    return null;
+  }
+
+  async swipeOnboarding() {
+    const { width, height } = await browser.getWindowSize();
+    const startX = Math.round(width * 0.8);
+    const endX = Math.round(width * 0.2);
+    const centerY = Math.round(height * 0.5);
+    await browser.performActions([
+      {
+        type: 'pointer',
+        id: 'finger1',
+        parameters: { pointerType: 'touch' },
+        actions: [
+          { type: 'pointerMove', duration: 0, x: startX, y: centerY },
+          { type: 'pointerDown', button: 0 },
+          { type: 'pause', duration: 100 },
+          { type: 'pointerMove', duration: 250, x: endX, y: centerY }, // Быстрее
+          { type: 'pointerUp', button: 0 },
+        ],
+      },
+    ]);
+    await browser.releaseActions();
+    await browser.pause(200); // ОПТИМИЗИРОВАНО: 200ms вместо 300ms
   }
   async tapForgotPasswordLink() {
     await this.click(this.forgotPasswordLink);
@@ -177,8 +200,8 @@ class LoginPage extends BasePage {
       const startX = Math.round(width * 0.8);
       const endX = Math.round(width * 0.2);
       const centerY = Math.round(height * 0.5);
-      const maxSwipes = 10; // Увеличено для CI
-      const pauseBetweenSwipes = process.env.CI ? 1500 : 800; // Больше времени в CI
+      const maxSwipes = 5; // ОПТИМИЗИРОВАНО: 5 вместо 10 свайпов (обычно хватает 3-4)
+      const pauseBetweenSwipes = process.env.CI ? 1000 : 500; // Уменьшено для быстрого прохода
       
       console.log(`[LoginPage] Начинаем свайпы онбординга (макс: ${maxSwipes}, пауза: ${pauseBetweenSwipes}ms)`);
       
@@ -203,7 +226,7 @@ class LoginPage extends BasePage {
               { type: 'pointerMove', duration: 0, x: startX, y: centerY },
               { type: 'pointerDown', button: 0 },
               { type: 'pause', duration: 100 },
-              { type: 'pointerMove', duration: 500, x: endX, y: centerY },
+              { type: 'pointerMove', duration: 300, x: endX, y: centerY }, // Быстрый свайп
               { type: 'pointerUp', button: 0 },
             ],
           },
@@ -215,7 +238,7 @@ class LoginPage extends BasePage {
       }
       
       // Дополнительная пауза для стабилизации после последнего свайпа
-      const stabilizationPause = process.env.CI ? 2000 : 1000;
+      const stabilizationPause = process.env.CI ? 1500 : 700; // Уменьшено
       console.log(`[LoginPage] Стабилизация после свайпов: ${stabilizationPause}ms`);
       await browser.pause(stabilizationPause);
       
@@ -252,11 +275,32 @@ class LoginPage extends BasePage {
   async setConfirmNewPassword(password) {
     await this.setValue(this.confirmNewPasswordInput, password);
   }
-  async loginWithCredentials(email, password) {
-    await this.setValue(this.emailInputField, email);
-    await this.setValue(this.passwordInputLogin, password);
+  async tapLoginButton() {
     await this.click(this.loginButton);
-    await browser.pause(5000);
+  }
+  async loginWithCredentials(email, password, options = {}) {
+    const { forceInput = false } = options;
+    
+    // Вводим данные только если:
+    // 1. forceInput = true (принудительный ввод для первого теста авторизации или после смены пароля)
+    // 2. credentialsFilledFromPreviousTest = false (предыдущий тест не был успешен)
+    if (forceInput || !credentialsFilledFromPreviousTest) {
+      console.log('[LoginPage] Ввод email и пароля (поля пустые или требуется обновление)');
+      await this.setValue(this.emailInputField, email);
+      await this.setValue(this.passwordInputLogin, password);
+      credentialsFilledFromPreviousTest = true; // Помечаем что заполнили
+    } else {
+      console.log('[LoginPage] Пропуск ввода email/password (данные остались с предыдущего теста)');
+    }
+    
+    await this.click(this.loginButton);
+    // Убрана искусственная пауза - измерение времени должно показывать реальную загрузку дашборда
+  }
+  
+  // Метод для сброса состояния (вызывать когда нужен принудительный ввод)
+  resetCredentialsState() {
+    credentialsFilledFromPreviousTest = false;
+    console.log('[LoginPage] Сброс состояния полей авторизации');
   }
   async findStartButton(timeout = 5000) {
     const candidates = [
@@ -297,6 +341,58 @@ class LoginPage extends BasePage {
     } else {
       throw new Error('[LoginPage] Не удалось найти кнопку Выйти');
     }
+  }
+
+  // ===== МЕТОДЫ ДЛЯ ЭКРАНА "ПРИДУМАЙТЕ КОД ДОСТУПА" =====
+  
+  async isAccessCodeScreenDisplayed() {
+    try {
+      await this.accessCodeTitle.waitForDisplayed({ timeout: 5000 });
+      return await this.accessCodeTitle.isDisplayed();
+    } catch {
+      return false;
+    }
+  }
+
+  async enterPinCode(pin = '1234') {
+    console.log(`[LoginPage] Вводим PIN-код: ${pin}`);
+    
+    // Вводим каждую цифру с паузой
+    for (let i = 0; i < pin.length; i++) {
+      const digit = pin[i];
+      const digitSelector = `pinDigit${digit}`;
+      
+      if (this[digitSelector]) {
+        await this.click(this[digitSelector]);
+        console.log(`[LoginPage] Нажата цифра: ${digit}`);
+        await driver.pause(200); // ОПТИМИЗИРОВАНО: 200ms между цифрами (было 500ms)
+      } else {
+        throw new Error(`[LoginPage] Селектор для цифры ${digit} не найден`);
+      }
+    }
+  }
+
+  async setupAccessCode(pin = '1234') {
+    // Проверяем что мы на экране создания кода доступа
+    const isAccessCodeScreen = await this.isAccessCodeScreenDisplayed();
+    if (!isAccessCodeScreen) {
+      throw new Error('[LoginPage] Экран "Придумайте код доступа" не найден');
+    }
+
+    console.log('[LoginPage] Настройка кода доступа...');
+    
+    // Первый ввод PIN-кода
+    console.log('[LoginPage] Первый ввод PIN-кода');
+    await this.enterPinCode(pin);
+    
+    // Пауза между первым и вторым вводом
+    await driver.pause(1000);  // ОПТИМИЗИРОВАНО: 1000ms вместо 2000ms
+    
+    // Второй ввод PIN-кода (подтверждение)
+    console.log('[LoginPage] Подтверждение PIN-кода');
+    await this.enterPinCode(pin);
+    
+    console.log('[LoginPage] Код доступа установлен успешно');
   }
 }
 
