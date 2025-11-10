@@ -98,8 +98,35 @@ RUN npm install -g allure-commandline@2.27.0 --omit=dev && \
     NODE_INSTALLED_DIR=$(find /root/.nvm/versions/node -maxdepth 1 -type d -name "v${NODE_VERSION}.*" | head -n1) && \
     ln -s "$NODE_INSTALLED_DIR/bin/allure" /usr/local/bin/allure || echo "Allure symlink failed"
 
-# Verification step - check Java and Allure are available
-RUN java -version && allure --version
+# Install Playwright dependencies for Chromium browser
+RUN apt-get update && apt-get install -y \
+    libnss3 \
+    libnspr4 \
+    libatk1.0-0 \
+    libatk-bridge2.0-0 \
+    libcups2 \
+    libdrm2 \
+    libdbus-1-3 \
+    libxkbcommon0 \
+    libxcomposite1 \
+    libxdamage1 \
+    libxfixes3 \
+    libxrandr2 \
+    libgbm1 \
+    libpango-1.0-0 \
+    libcairo2 \
+    libasound2 \
+    libatspi2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Pre-install Playwright and browsers globally
+RUN npm install -g playwright@1.48.2 && \
+    NODE_INSTALLED_DIR=$(find /root/.nvm/versions/node -maxdepth 1 -type d -name "v${NODE_VERSION}.*" | head -n1) && \
+    ln -s "$NODE_INSTALLED_DIR/bin/playwright" /usr/local/bin/playwright || echo "Playwright symlink failed" && \
+    npx playwright install chromium --with-deps
+
+# Verification step - check Java, Allure and Playwright are available
+RUN java -version && allure --version && playwright --version
 
 # Default command (will be overridden in CI)
 CMD ["echo", "Docker image ready"]
