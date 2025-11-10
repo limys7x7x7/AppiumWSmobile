@@ -32,17 +32,14 @@ upload-apk:
         echo "ERROR: No APK file found in src/apps/"
         exit 1
       fi
-    - echo "Found APK file: $APK_FILE"
+    - echo "Found APK file:$APK_FILE"
     - APK_FILENAME=$(basename "$APK_FILE")
     - PACKAGE_VERSION=$(echo "$APK_FILENAME" | sed 's/build-//;s/.apk//')
-    - echo "Package version: $PACKAGE_VERSION"
+    - echo "Package version:$PACKAGE_VERSION"
     - PACKAGE_NAME="whiteswan-apk"
     - UPLOAD_URL="$CI_SERVER_URL/api/v4/projects/$CI_PROJECT_ID/packages/generic/$PACKAGE_NAME/$PACKAGE_VERSION/app.apk"
-    - echo "Upload URL: $UPLOAD_URL"
-    - |
-      curl --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
-           --upload-file "$APK_FILE" \
-           "$UPLOAD_URL"
+    - echo "Upload URL:$UPLOAD_URL"
+    - curl --header "PRIVATE-TOKEN:$GITLAB_TOKEN" --upload-file "$APK_FILE" "$UPLOAD_URL"
     - echo "✅ APK uploaded successfully!"
     - echo "📝 Updating PACKAGE_VERSION in .gitlab-ci.yml..."
     - sed -i "s/PACKAGE_VERSION=\"[0-9]*\"/PACKAGE_VERSION=\"$PACKAGE_VERSION\"/" .gitlab-ci.yml
