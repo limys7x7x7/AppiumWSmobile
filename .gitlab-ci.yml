@@ -1,61 +1,17 @@
 variables:
   IMAGE_TAG: $CI_REGISTRY_IMAGE:latest
   # APK теперь хранится в GitLab Package Registry
-  APK_URL: "https://gitlab.whiteswan.finance/olegstan/whiteswan-mobile-test/-/packages/generic/whiteswan-apk/1761924328199/app.apk"
+  APK_URL: "https://gitlab.whiteswan.finance/olegstan/whiteswan-mobile-test/-/packages/generic/whiteswan-apk/1762424827577/app.apk"
   APK_PATH: "src/apps/app.apk"
   APP_PACKAGE: "com.fin.whiteswan"
   APP_ACTIVITY: "com.fin.whiteswan.MainActivity"
   NODE_VERSION: "20"
 
 stages:
-  - upload        # Загрузка APK в Package Registry
   - manual_build  # Сборка Docker образа
   - test          # Запуск тестов
   - report        # Отправка уведомлений
   - deploy        # Публикация Allure отчёта
-
-upload-apk:
-  stage: upload
-  image: alpine:latest
-  tags:
-    - android
-  when: manual
-  before_script:
-    - apk add --no-cache git curl sed bash
-    - git config --global user.email "ci@appium-mobile.local"
-    - git config --global user.name "Appium CI"
-  script:
-    - echo "Uploading APK to Package Registry..."
-    - APK_FILE=$(ls src/apps/*.apk 2>/dev/null | head -n 1)
-    - |
-      if [ -z "$APK_FILE" ]; then
-        echo "ERROR: No APK file found in src/apps/"
-        exit 1
-      fi
-    - echo "Found APK file:$APK_FILE"
-    - APK_FILENAME=$(basename "$APK_FILE")
-    - PACKAGE_VERSION=$(echo "$APK_FILENAME" | sed 's/build-//;s/.apk//')
-    - echo "Package version:$PACKAGE_VERSION"
-    - PACKAGE_NAME="whiteswan-apk"
-    - UPLOAD_URL="$CI_SERVER_URL/api/v4/projects/$CI_PROJECT_ID/packages/generic/$PACKAGE_NAME/$PACKAGE_VERSION/app.apk"
-    - echo "Upload URL:$UPLOAD_URL"
-    - curl --header "PRIVATE-TOKEN:$GITLAB_TOKEN" --upload-file "$APK_FILE" "$UPLOAD_URL"
-    - echo "✅ APK uploaded successfully!"
-    - echo "📝 Updating PACKAGE_VERSION in .gitlab-ci.yml..."
-    - sed -i "s/PACKAGE_VERSION=\"[0-9]*\"/PACKAGE_VERSION=\"$PACKAGE_VERSION\"/" .gitlab-ci.yml
-    - |
-      if git diff --quiet .gitlab-ci.yml; then
-        echo "No changes in .gitlab-ci.yml (version already up to date)"
-      else
-        echo "Committing updated .gitlab-ci.yml..."
-        git add .gitlab-ci.yml
-        git commit -m "ci: update APK version to $PACKAGE_VERSION [skip ci]"
-        git push https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git HEAD:${CI_COMMIT_REF_NAME}
-        echo "✅ .gitlab-ci.yml updated and pushed!"
-      fi
-  only:
-    - main
-    - master
 
 build-image:
   stage: manual_build
@@ -157,7 +113,7 @@ appium-tests:
     echo "Downloading APK..."
     mkdir -p src/apps
     PACKAGE_NAME="whiteswan-apk"
-    PACKAGE_VERSION="1761924328199"
+    PACKAGE_VERSION="1762424827577"
     API_APK_URL="$CI_SERVER_URL/api/v4/projects/$CI_PROJECT_ID/packages/generic/$PACKAGE_NAME/$PACKAGE_VERSION/app.apk"
     echo "Primary API URL: $API_APK_URL"
     # Try primary (API) URL with JOB-TOKEN header
