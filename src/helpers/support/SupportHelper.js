@@ -31,8 +31,14 @@ class SupportHelper {
     allure.addStep('Запуск браузера для саппорта');
     console.log('[SupportHelper] Запуск браузера для проверки саппорта...');
     
+    // В CI всегда headless, локально можно отключить через переменную окружения
+    const isCI = process.env.CI === 'true' || process.env.GITLAB_CI === 'true';
+    const headlessMode = process.env.HEADLESS !== 'false' && (isCI || process.env.HEADLESS === 'true');
+    
+    console.log(`[SupportHelper] Режим браузера: ${headlessMode ? 'headless' : 'с GUI'}`);
+    
     this.browser = await chromium.launch({
-      headless: true, // Измените на false для отладки (увидите браузер)
+      headless: headlessMode,
       // slowMo: 100, // Раскомментируйте для замедления действий при отладке
     });
     
