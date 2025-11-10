@@ -3,19 +3,20 @@ import { $ } from '@wdio/globals';
 import IndexationCalculator from '../helpers/calculations/IndexationCalculator.js';
 
 const selectors = {
-  addButton: '~Добавить',
-  wealthSection: '//android.view.ViewGroup[starts-with(@content-desc, "Благосостояние")]',
+  addButton: 'android=new UiSelector().resourceId("balance-button")',
+  wealthSection: 'android=new UiSelector().resourceId("balance-section")',
   incomeRectView: '//android.view.ViewGroup[contains(@content-desc, "Доходы и расходы")]/android.view.ViewGroup[1]',
   incomeExpenseSection: 'android=new UiSelector().descriptionStartsWith("Доходы и расходы")',
   previousMonthButton: '~Previous month',
   createPlanGoalsButton: 'android=new UiSelector().description("Создать план и цели")',
   goalsButton: 'android=new UiSelector().description("Цели")',
+  supportChatItem: 'android=new UiSelector().descriptionContains("Служба поддержки")',
   
   // === СЕЛЕКТОРЫ ДЛЯ ВЕРИФИКАЦИИ И СПЕЦИАЛЬНЫХ ДЕЙСТВИЙ ===
   incomeExpenseBlock: 'android=new UiSelector().descriptionContains("Доходы и расходы")',
   wealthBlock: 'android=new UiSelector().descriptionStartsWith("Благосостояние")',
-  previousMonthChartButton: '//android.view.ViewGroup[contains(@content-desc, "Доходы и расходы")]/android.view.ViewGroup[2]',
-  nextMonthChartButton: '//android.view.ViewGroup[contains(@content-desc, "Доходы и расходы")]/android.view.ViewGroup[4]',
+  previousMonthChartButton: 'android=new UiSelector().resourceId("income-arrow-left")',
+  nextMonthChartButton: 'android=new UiSelector().resourceId("income-arrow-right")',
   textView: 'android.widget.TextView',
 };
 
@@ -44,6 +45,30 @@ class DashboardPage extends BasePage {
 
   async tapGoalsButton() {
     await this.click(this.goalsButton);
+  }
+
+  // === МЕТОД: КЛИК ПО КНОПКЕ ЧАТ (ПО КООРДИНАТАМ) ===
+  // Клик по кнопке "Чат" в нижнем баре по координатам
+  // Используется когда элемент не доступен в DOM дереве
+  // @param {number} x - координата X (по умолчанию рассчитывается как 65% ширины экрана)
+  // @param {number} y - координата Y (по умолчанию рассчитывается как 96% высоты экрана)
+  async tapChatButton(x = null, y = null) {
+    // Если координаты не переданы, рассчитываем автоматически
+    if (x === null || y === null) {
+      const { width, height } = await driver.getWindowRect();
+      x = x === null ? Math.floor(width * 0.65) : x;
+      y = y === null ? Math.floor(height * 0.96) : y;
+      console.log(`[DashboardPage.tapChatButton] Автоматический расчет координат: x=${x}, y=${y} (экран: ${width}x${height})`);
+    } else {
+      console.log(`[DashboardPage.tapChatButton] Используются переданные координаты: x=${x}, y=${y}`);
+    }
+    
+    await this.tapByCoordinates(x, y);
+  }
+
+  // === МЕТОД: КЛИК ПО ЧАТУ СЛУЖБЫ ПОДДЕРЖКИ ===
+  async tapSupportChatItem() {
+    await this.click(this.supportChatItem);
   }
 
   // === ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ ДЛЯ ВЕРИФИКАЦИИ ===

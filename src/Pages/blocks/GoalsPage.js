@@ -9,6 +9,9 @@ const __dirname = path.dirname(__filename);
 
 const selectors = {
   createGoalButton: 'android=new UiSelector().description("Создать цель")',
+  createGoalButtonSecond: '//android.widget.TextView[@text="Цели"]/following-sibling::android.view.ViewGroup[@clickable="true"][1]', // Кнопка "+" справа от заголовка "Цели"
+  financialPlanningInput: 'android=new UiSelector().description("Финансовое планирование")', // Клик открывает список выбора
+  financialPlanningWithPlanOption: 'android=new UiSelector().description("С привязкой к планированию")', // Опция в списке
   goalNameInput: 'android=new UiSelector().description("Название")',
   goalNameEditText: '//android.view.ViewGroup[@content-desc="Название"]/android.widget.EditText',
   goalAmountInput: 'android=new UiSelector().description("Сумма")',
@@ -23,15 +26,29 @@ const selectors = {
   // "Какая доходность накоплений в %?" - доходность (поле без content-desc)
   yieldPercentInput: '(//android.widget.TextView[@text="Какая доходность накоплений в %?"]/following-sibling::android.view.ViewGroup)[1]',
   yieldPercentEditText: '(//android.widget.TextView[@text="Какая доходность накоплений в %?"]/following-sibling::android.view.ViewGroup)[1]//android.widget.EditText',
+  // Селекторы для экрана количества платежей (третий экран с привязкой к плану)
+  // TODO: Проверить селекторы после получения HTML
+  paymentsCountInput: 'android=new UiSelector().description("Количество платежей")',
+  paymentsCountEditText: '//android.view.ViewGroup[@content-desc="Количество платежей"]/android.widget.EditText',
   // Селекторы для экрана загрузки фото
   photoUploadButton: 'android=new UiSelector().description("Нажмите для выбора фото")',
-  createButton: 'android=new UiSelector().description("Создать")',
+  createButton: 'android=new UiSelector().description("Создать")', // Для теста "Без привязки к планированию"
+  calculateButton: 'android=new UiSelector().description("Рассчитать")', // Для теста "С привязкой к планированию"
   cropButton: 'android=new UiSelector().resourceId("com.fin.whiteswan:id/crop_image_menu_crop")',
 };
 
 class GoalsPage extends BasePage {
   async tapCreateGoalButton() {
     await this.click(this.createGoalButton);
+  }
+  async tapCreateGoalButtonSecond() {
+    await this.click(this.createGoalButtonSecond);
+  }
+  async tapFinancialPlanningInput() {
+    await this.click(this.financialPlanningInput);
+  }
+  async selectFinancialPlanningWithPlan() {
+    await this.click(this.financialPlanningWithPlanOption);
   }
   async setGoalName(name) {
     await this.click(this.goalNameInput);
@@ -200,6 +217,12 @@ class GoalsPage extends BasePage {
     await this.click(this.createButton);
   }
   
+  async tapCalculateButton() {
+    // Кнопка "Рассчитать" для целей с привязкой к планированию
+    await this.calculateButton.waitForDisplayed({ timeout: 10000 });
+    await this.click(this.calculateButton);
+  }
+  
   /**
    * Проверяет наличие созданной цели в блоке "Цели"
    * @param {string} goalName - Название цели
@@ -226,6 +249,24 @@ class GoalsPage extends BasePage {
     
     console.log(`✓ Цель "${goalName}" успешно создана и отображается в блоке "Цели"`);
     return true;
+  }
+  
+  /**
+   * Кликает по цели в блоке "Цели" для открытия детальной информации
+   * @param {string} goalName - Название цели для клика
+   */
+  async tapGoalByName(goalName) {
+    // Используем гибкий селектор через descriptionContains для клика по цели
+    const goalSelector = `android=new UiSelector().descriptionContains("${goalName}").clickable(true)`;
+    const goalElement = $(goalSelector);
+    
+    await goalElement.waitForDisplayed({ 
+      timeout: 10000,
+      timeoutMsg: `Цель "${goalName}" не найдена для клика` 
+    });
+    
+    await this.click(goalElement);
+    console.log(`✓ Выполнен клик по цели "${goalName}"`);
   }
 }
 

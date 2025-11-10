@@ -133,6 +133,65 @@ export default class BasePage {
     }
   }
 
+  // === МЕТОД: КЛИК ПО КООРДИНАТАМ ===
+  // Выполняет тап по абсолютным координатам экрана
+  // x: координата X (горизонтальная позиция)
+  // y: координата Y (вертикальная позиция)
+  async tapByCoordinates(x, y) {
+    try {
+      const deviceType = global.isRealDevice ? 'реальное устройство' : 'эмулятор';
+      console.log(`[BasePage.tapByCoordinates] Клик по координатам: x=${x}, y=${y} (${deviceType})`);
+      
+      if (global.isRealDevice) {
+        // === ДЛЯ РЕАЛЬНОГО УСТРОЙСТВА: используем mobile: clickGesture ===
+        try {
+          console.log(`[BasePage.tapByCoordinates] Попытка клика через mobile: clickGesture`);
+          await driver.execute('mobile: clickGesture', {
+            x: x,
+            y: y
+          });
+          console.log(`[BasePage.tapByCoordinates] ✅ Клик выполнен через mobile: clickGesture`);
+        } catch (gestureError) {
+          // Если clickGesture не работает, пробуем альтернативный метод
+          console.warn(`[BasePage.tapByCoordinates] ⚠️ mobile: clickGesture не сработал: ${gestureError.message}`);
+          console.log(`[BasePage.tapByCoordinates] Попытка клика через touchPerform`);
+          await driver.touchPerform([
+            { action: 'press', options: { x: x, y: y } },
+            { action: 'wait', options: { ms: 100 } },
+            { action: 'release' }
+          ]);
+          console.log(`[BasePage.tapByCoordinates] ✅ Клик выполнен через touchPerform`);
+        }
+      } else {
+        // === ДЛЯ ЭМУЛЯТОРА: используем W3C Actions API ===
+        await driver.performActions([
+          {
+            type: 'pointer',
+            id: 'finger1',
+            parameters: { pointerType: 'touch' },
+            actions: [
+              { type: 'pointerMove', duration: 0, x: x, y: y },
+              { type: 'pointerDown', button: 0 },
+              { type: 'pause', duration: 100 },
+              { type: 'pointerUp', button: 0 }
+            ]
+          }
+        ]);
+        
+        // Освобождаем actions после использования
+        await driver.releaseActions();
+        console.log(`[BasePage.tapByCoordinates] ✅ Клик выполнен через W3C Actions API`);
+      }
+      
+      // Пауза после тапа для стабильности
+      await browser.pause(300);
+      
+    } catch (error) {
+      console.error(`[BasePage.tapByCoordinates] ❌ Ошибка клика по координатам: ${error.message}`);
+      throw new Error(`Tap by coordinates failed at (${x}, ${y}): ${error.message}`);
+    }
+  }
+
   // === МЕТОД: ВВОД ЗНАЧЕНИЯ В ПОЛЕ ===
   // Ждет готовности поля ввода и устанавливает значение
   // timeout: время ожидания (по умолчанию 10 сек). Изменить: передать другое значение

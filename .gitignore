@@ -7,6 +7,10 @@ package-lock.json
 /.appium-home/
 /.android/
 
+# APK files
+*.apk
+/src/apps/*.apk
+
 # VS Code
 /.vscode/
 

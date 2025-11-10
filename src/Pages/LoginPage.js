@@ -6,7 +6,7 @@ let credentialsFilledFromPreviousTest = false;
 
 const selectors = {
   actionButton: 'android=new UiSelector().resourceId("gear-env")',
-  productionServerEnvironment: '//android.view.ViewGroup[@content-desc="Окружение"]',
+  productionServerEnvironment: 'android=new UiSelector().resourceId("container-env_id")',
   testServer: '~Тестовый сервер',
   complexButton: 'android=new UiSelector().resourceId("back-button")',
   registrationButton: '~Регистрация',
@@ -32,6 +32,7 @@ const selectors = {
     '//android.view.ViewGroup[@content-desc="Подтвердите новый пароль"]/android.widget.EditText',
   saveButtonNext: '~Сохранить',
   profileButton: 'android=new UiSelector().className("android.view.ViewGroup").instance(18)',
+  editProfileButton: 'android=new UiSelector().descriptionContains("").index(2).className("android.view.ViewGroup")',
   logoutButton: '~Выйти',
   startButton: '//android.view.ViewGroup[@content-desc="Начать"]',
   
@@ -67,6 +68,9 @@ class LoginPage extends BasePage {
   }
   async tapProfileButton() {
     await this.click(this.profileButton);
+  }
+  async tapEditProfileButton() {
+    await this.click(this.editProfileButton);
   }
   async tapLogoutButton() {
     await this.click(this.logoutButton);
@@ -294,7 +298,7 @@ class LoginPage extends BasePage {
     }
     
     await this.click(this.loginButton);
-    // Убрана искусственная пауза - измерение времени должно показывать реальную загрузку дашборда
+    await driver.pause(2000);
   }
   
   // Метод для сброса состояния (вызывать когда нужен принудительный ввод)
