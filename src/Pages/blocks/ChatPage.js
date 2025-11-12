@@ -2,11 +2,13 @@ import BasePage from '../BasePage.js';
 
 const selectors = {
   // Контейнер поля ввода сообщения
-  messageInputContainer: 'android=new UiSelector().description("Введите сообщение")',
+  messageInputContainer: 'android=new UiSelector().resourceId("container-message-input")',
   // Поле ввода сообщения (EditText внутри контейнера)
-  messageInput: 'android=new UiSelector().className("android.widget.EditText")',
-  // Кнопка отправки сообщения (ViewGroup справа от поля ввода)
-  sendMessageButton: 'android=new UiSelector().className("android.view.ViewGroup").instance(24)',
+  messageInput: 'android=new UiSelector().resourceId("message-input")',
+  // Кнопка отправки сообщения
+  sendMessageButton: 'android=new UiSelector().resourceId("send-button")',
+  // Кнопка прикрепления файла
+  attachButton: 'android=new UiSelector().resourceId("attach-button")',
 };
 
 class ChatPage extends BasePage {

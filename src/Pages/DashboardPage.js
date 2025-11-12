@@ -10,7 +10,9 @@ const selectors = {
   previousMonthButton: '~Previous month',
   createPlanGoalsButton: 'android=new UiSelector().description("Создать план и цели")',
   goalsButton: 'android=new UiSelector().description("Цели")',
+  // Селектор для чата службы поддержки - ищем по началу content-desc (время меняется)
   supportChatItem: 'android=new UiSelector().descriptionContains("Служба поддержки")',
+  backButton: 'android=new UiSelector().resourceId("back-button")',
   
   // === СЕЛЕКТОРЫ ДЛЯ ВЕРИФИКАЦИИ И СПЕЦИАЛЬНЫХ ДЕЙСТВИЙ ===
   incomeExpenseBlock: 'android=new UiSelector().descriptionContains("Доходы и расходы")',

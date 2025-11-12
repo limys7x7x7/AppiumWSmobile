@@ -43,7 +43,7 @@ class ProfilePage extends BasePage {
   }
 
   // === МЕТОД: ВЫБОР ДАТЫ РОЖДЕНИЯ ===
-  async setBirthDate(year = 2000) {
+  async setBirthDate(year = 1986) {
     console.log(`[ProfilePage.setBirthDate] Выбор даты рождения, год: ${year}`);
     const dateField = await $(this.birthDateField);
     await dateField.waitForDisplayed({ timeout: 5000 });

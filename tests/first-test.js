@@ -874,14 +874,14 @@ describe('WS mobile tests (JS)', () => {
     await stepSS('Ввести сумму', async () => {
       await GoalsPage.setGoalAmount(goalAmount);
     });
-    
+
     await stepSS('Выбрать дату (следующий год)', async () => {
       await GoalsPage.tapGoalDateInput();
-      await driver.pause(1000);
+      await driver.pause(1000); // Ждем открытия календаря
       await DatePickerPage.clickDatePickerYearHeader();
-      await driver.pause(1500);
+      await driver.pause(1500); // Увеличил паузу - ждем полного открытия списка годов
       await DatePickerPage.selectNextYear();
-      await driver.pause(2000);
+      await driver.pause(500); // Ждем применения выбора года
       await DatePickerPage.clickOkButton();
     });
     
@@ -904,16 +904,6 @@ describe('WS mobile tests (JS)', () => {
     await stepSS('Нажать Далее', async () => {
       await GoalsPage.tapNextButton();
     });
-    
-    // await stepSS('Ввести количество платежей', async () => {
-    //   // TODO: Нужен HTML для определения селектора поля "Количество платежей"
-    //   // Предполагаемый селектор (нужна проверка):
-    //   await GoalsPage.setPaymentsCount(paymentsCount);
-    // });
-    
-    // await stepSS('Нажать Далее (переход к загрузке фото)', async () => {
-    //   await GoalsPage.tapNextButton();
-    // });
     
     // Загрузка фото работает только на эмуляторе
     if (!global.isRealDevice) {
@@ -1027,7 +1017,7 @@ describe('WS mobile tests - Чат+', () => {
 
     await stepSS('Сохранить профиль', async () => {
       await ProfilePage.tapSaveButton();
-      await browser.pause(2000);
+      await browser.pause(5000);
     });
 
     await stepSS('Прокрутить к кнопке "Начать заново"', async () => {
@@ -1057,14 +1047,6 @@ describe('WS mobile tests - Чат+', () => {
 
     });
     await stepSS('Открыть чат со службой поддержки', async () => {
-      // Проверяем, доступен ли элемент чата поддержки
-      const supportChatItem = await DashboardPage.supportChatItem;
-      const isDisplayed = await supportChatItem.isDisplayed().catch(() => false);
-      if (!isDisplayed) {
-        // Если элемент не найден или не отображается — делаем свайп вниз для обновления
-        await DashboardPage.scrollDownAndRefresh();
-      }
-      // После обновления пробуем нажать
       await DashboardPage.tapSupportChatItem();
     });
     
