@@ -6,10 +6,10 @@ const selectors = {
   editProfileContainer: 'android=new UiSelector().className("android.widget.ScrollView")',
   
   // EditText элементы по индексам (после открытия страницы профиля)
-  lastNameInput: 'android=new UiSelector().className("android.widget.EditText").instance(0)',
-  firstNameInput: 'android=new UiSelector().className("android.widget.EditText").instance(1)',
-  middleNameInput: 'android=new UiSelector().className("android.widget.EditText").instance(2)',
-  phoneInput: 'android=new UiSelector().className("android.widget.EditText").instance(5)', // Телефон - instance(5)
+  lastNameInput: '//android.view.ViewGroup[@content-desc="Введите фамилию"]/android.widget.EditText',
+  firstNameInput: '//android.view.ViewGroup[@content-desc="Введите имя"]/android.widget.EditText',
+  middleNameInput: '//android.view.ViewGroup[@content-desc="Введите отчество"]/android.widget.EditText',
+  phoneInput: '//android.view.ViewGroup[@content-desc="Введите телефон"]/android.widget.EditText', // Надёжный селектор по контейнеру
   
   // Дата рождения - используем точный селектор по content-desc
   birthDateField: 'android=new UiSelector().description("Дата рождения")',
@@ -95,6 +95,14 @@ class ProfilePage extends BasePage {
   // === МЕТОД: ВВОД ТЕЛЕФОНА ===
   async setPhone(phone) {
     console.log(`[ProfilePage.setPhone] Ввод телефона: "${phone}"`);
+    
+    // Импортируем LoginPage для использования scrollBySteps
+    const LoginPage = (await import('./LoginPage.js')).default;
+    
+    // Прокручиваем вверх один раз, чтобы поле телефона стало видимым
+    await LoginPage.scrollBySteps('up', 1);
+    await browser.pause(500);
+    
     await this.typeDigits(this.phoneInput, phone);
   }
 

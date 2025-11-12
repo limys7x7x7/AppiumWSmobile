@@ -50,19 +50,17 @@ class DashboardPage extends BasePage {
   // === МЕТОД: КЛИК ПО КНОПКЕ ЧАТ (ПО КООРДИНАТАМ) ===
   // Клик по кнопке "Чат" в нижнем баре по координатам
   // Используется когда элемент не доступен в DOM дереве
-  // @param {number} x - координата X (по умолчанию рассчитывается как 65% ширины экрана)
-  // @param {number} y - координата Y (по умолчанию рассчитывается как 96% высоты экрана)
+  // @param {number} x - координата X (по умолчанию 880)
+  // @param {number} y - координата Y (по умолчанию 2970)
   async tapChatButton(x = null, y = null) {
-    // Если координаты не переданы, рассчитываем автоматически
+    // Если координаты не переданы, используем фиксированные значения
     if (x === null || y === null) {
-      const { width, height } = await driver.getWindowRect();
-      x = x === null ? Math.floor(width * 0.65) : x;
-      y = y === null ? Math.floor(height * 0.96) : y;
-      console.log(`[DashboardPage.tapChatButton] Автоматический расчет координат: x=${x}, y=${y} (экран: ${width}x${height})`);
+      x = 880;
+      y = 2970;
+      console.log(`[DashboardPage.tapChatButton] Фиксированные координаты: x=${x}, y=${y}`);
     } else {
       console.log(`[DashboardPage.tapChatButton] Используются переданные координаты: x=${x}, y=${y}`);
     }
-    
     await this.tapByCoordinates(x, y);
   }
 
@@ -355,6 +353,49 @@ class DashboardPage extends BasePage {
       nextMonthIncome: incomeAmount,
       nextMonthExpense: expenseAmount
     };
+  }
+
+  /**
+   * Выполняет свайп вниз и ждет появления загрузчика (спинера)
+   * Можно использовать для принудительного обновления страницы
+   * @param {number} maxAttempts - максимальное количество попыток ожидания спинера
+   * @param {number} swipePercent - процент свайпа (0.7 = 70% экрана)
+   */
+  async scrollDownAndRefresh(maxAttempts = 5, swipePercent = 0.7) {
+    const { width, height } = await driver.getWindowRect();
+    const startX = Math.floor(width / 2);
+    const startY = Math.floor(height * 0.3);
+    const endY = Math.floor(height * (0.3 + swipePercent));
+    await driver.touchPerform([
+      { action: 'press', options: { x: startX, y: startY } },
+      { action: 'wait', options: { ms: 300 } },
+      { action: 'moveTo', options: { x: startX, y: endY } },
+      { action: 'release' }
+    ]);
+    // Ожидаем появления спинера (загрузчика)
+    let spinnerAppeared = false;
+    for (let i = 0; i < maxAttempts; i++) {
+      const spinner = await $('android.widget.ProgressBar');
+      spinnerAppeared = await spinner.isDisplayed().catch(() => false);
+      if (spinnerAppeared) {
+        console.log('[DashboardPage.scrollDownAndRefresh] Спинер появился, страница обновляется');
+        break;
+      }
+      await browser.pause(500);
+    }
+    if (!spinnerAppeared) {
+      console.log('[DashboardPage.scrollDownAndRefresh] Спинер не появился, возможно страница уже обновлена');
+    }
+    // Ждем исчезновения спинера
+    if (spinnerAppeared) {
+      await browser.waitUntil(async () => {
+        return !(await $('android.widget.ProgressBar').isDisplayed().catch(() => false));
+      }, {
+        timeout: 10000,
+        timeoutMsg: 'Загрузчик не исчез за 10 секунд'
+      });
+      console.log('[DashboardPage.scrollDownAndRefresh] Спинер исчез, страница обновлена');
+    }
   }
 }
 

@@ -122,18 +122,33 @@ class GoalsPage extends BasePage {
     
     // Обработка диалога приложения "Требуются разрешения"
     try {
-      const okButton = $('android=new UiSelector().resourceId("android:id/button1").text("OK")');
+      // Пробуем несколько вариантов селектора кнопки OK
+      const okButtonVariants = [
+        $('android=new UiSelector().text("OK")'),
+        $('android=new UiSelector().text("ОК")'),
+        $('android=new UiSelector().resourceId("android:id/button1")'),
+        $('//android.widget.Button[@text="OK"]'),
+      ];
       
-      // Проверяем, появился ли диалог приложения (ждем не более 2 секунд)
-      const isAppDialogDisplayed = await okButton.waitForDisplayed({ timeout: 2000 }).catch(() => false);
+      let okButton = null;
+      for (const btn of okButtonVariants) {
+        const isDisplayed = await btn.waitForDisplayed({ timeout: 1000 }).catch(() => false);
+        if (isDisplayed) {
+          console.log('[GoalsPage] Найдена кнопка OK в диалоге разрешений');
+          okButton = btn;
+          break;
+        }
+      }
       
-      if (isAppDialogDisplayed) {
+      if (okButton) {
         console.log('[GoalsPage] Обнаружен диалог приложения "Требуются разрешения", нажимаем "OK"');
         await okButton.click();
         await driver.pause(1000); // Увеличена пауза после клика
+      } else {
+        console.log('[GoalsPage] Диалог приложения не обнаружен');
       }
     } catch (error) {
-      console.log('[GoalsPage] Диалог приложения не обнаружен или уже обработан');
+      console.log('[GoalsPage] Диалог приложения не обнаружен или уже обработан:', error.message);
     }
     
     // Диагностика: проверяем, что на экране после обработки попапов

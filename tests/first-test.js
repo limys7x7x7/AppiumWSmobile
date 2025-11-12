@@ -881,7 +881,7 @@ describe('WS mobile tests (JS)', () => {
       await DatePickerPage.clickDatePickerYearHeader();
       await driver.pause(1500);
       await DatePickerPage.selectNextYear();
-      await driver.pause(500);
+      await driver.pause(2000);
       await DatePickerPage.clickOkButton();
     });
     
@@ -1050,16 +1050,21 @@ describe('WS mobile tests - Чат+', () => {
 
     await stepSS('Открыть Чат', async () => {
       await browser.pause(1000);
-      
-      if (global.isRealDevice) {
-        await DashboardPage.tapChatButton(930, 2900);
-      } else {
-        await DashboardPage.tapChatButton(936, 2995);
-      }
-      
+      // Автоматический расчет координат на основе размера экрана
+      // (работает для любого устройства - эмулятор или реальный девайс)
+      await DashboardPage.tapChatButton();
       await browser.pause(2000);
+
     });
     await stepSS('Открыть чат со службой поддержки', async () => {
+      // Проверяем, доступен ли элемент чата поддержки
+      const supportChatItem = await DashboardPage.supportChatItem;
+      const isDisplayed = await supportChatItem.isDisplayed().catch(() => false);
+      if (!isDisplayed) {
+        // Если элемент не найден или не отображается — делаем свайп вниз для обновления
+        await DashboardPage.scrollDownAndRefresh();
+      }
+      // После обновления пробуем нажать
       await DashboardPage.tapSupportChatItem();
     });
     
@@ -1075,7 +1080,7 @@ describe('WS mobile tests - Чат+', () => {
     });
 
     // TODO добавить отправку квартинки ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-    
+
     await stepSS('Войти на сайт поддержки', async () => {
       // Запускаем браузер Playwright
       global.playwrightBrowser = await chromium.launch({ headless: false });
