@@ -53,7 +53,7 @@ class ProfilePage extends BasePage {
     const DatePickerPage = (await import('./blocks/DatePickerPage.js')).default;
     
     await DatePickerPage.clickDatePickerYearHeader();
-    await browser.pause(2000);
+    // Пауза не нужна - clickDatePickerYearHeader уже ждет появления списка
     
     const targetYear = year.toString();
     console.log(`[ProfilePage.setBirthDate] Поиск года: ${targetYear}`);

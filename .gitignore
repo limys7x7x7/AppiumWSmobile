@@ -31,3 +31,5 @@ allure-repo/
 # Logs
 *.log
 
+# Environment variables
+.env

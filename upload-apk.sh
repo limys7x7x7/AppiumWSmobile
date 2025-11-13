@@ -14,6 +14,12 @@ NC='\033[0m' # No Color
 echo -e "${GREEN}🚀 APK Upload to GitLab Package Registry${NC}"
 echo ""
 
+# Загрузка переменных из .env файла если он существует
+if [ -f .env ]; then
+  export $(grep -v '^#' .env | xargs)
+  echo -e "${GREEN}✅ Loaded variables from .env file${NC}"
+fi
+
 # Проверка наличия GITLAB_TOKEN
 if [ -z "$GITLAB_TOKEN" ]; then
   echo -e "${RED}❌ ERROR: GITLAB_TOKEN environment variable is not set${NC}"

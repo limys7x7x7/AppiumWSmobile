@@ -66,7 +66,27 @@ class DatePickerPage extends BasePage {
     await this.click(this.okButton);
   }
   async clickDatePickerYearHeader() {
-    await this.click(this.datePickerYearHeader);
+    console.log('[DatePickerPage] Поиск заголовка года...');
+    const yearHeader = await $(this.datePickerYearHeader);
+    
+    // Проверяем что элемент существует и отображается
+    await yearHeader.waitForExist({ timeout: 5000 });
+    await yearHeader.waitForDisplayed({ timeout: 5000 });
+    
+    const yearText = await yearHeader.getText();
+    console.log(`[DatePickerPage] Найден заголовок года: "${yearText}"`);
+    
+    // Кликаем
+    await yearHeader.click();
+    console.log('[DatePickerPage] ✅ Клик по заголовку года выполнен');
+    
+    // Ждем появления списка годов после клика
+    await browser.pause(1500); // Увеличили паузу для CI
+    
+    // Проверяем что первый элемент списка годов появился
+    const firstYearItem = await $('//android.widget.TextView[@resource-id="android:id/text1"]');
+    await firstYearItem.waitForDisplayed({ timeout: 5000 });
+    console.log('[DatePickerPage] ✅ Список годов открыт');
   }
   async selectYearOffset(offset) {
     const targetYear = new Date().getFullYear() + offset;
