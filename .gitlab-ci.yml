@@ -1,7 +1,7 @@
 variables:
   IMAGE_TAG: $CI_REGISTRY_IMAGE:latest
   # APK теперь хранится в GitLab Package Registry
-  APK_URL: "https://gitlab.whiteswan.finance/olegstan/whiteswan-mobile-test/-/packages/generic/whiteswan-apk/1762424827577/app.apk"
+  APK_URL: "https://gitlab.whiteswan.finance/olegstan/whiteswan-mobile-test/-/packages/generic/whiteswan-apk/1762539328187/app.apk"
   APK_PATH: "src/apps/app.apk"
   APP_PACKAGE: "com.fin.whiteswan"
   APP_ACTIVITY: "com.fin.whiteswan.MainActivity"
@@ -113,7 +113,7 @@ appium-tests:
     echo "Downloading APK..."
     mkdir -p src/apps
     PACKAGE_NAME="whiteswan-apk"
-    PACKAGE_VERSION="1762424827577"
+    PACKAGE_VERSION="1762539328187"
     API_APK_URL="$CI_SERVER_URL/api/v4/projects/$CI_PROJECT_ID/packages/generic/$PACKAGE_NAME/$PACKAGE_VERSION/app.apk"
     echo "Primary API URL: $API_APK_URL"
     # Try primary (API) URL with JOB-TOKEN header
