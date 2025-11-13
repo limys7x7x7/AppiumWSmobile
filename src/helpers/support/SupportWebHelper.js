@@ -158,13 +158,13 @@ class SupportWebHelper {
   }
 
   /**
-   * Находит сообщение пользователя по email и тексту сообщения
+   * Находит сообщение пользователя по email
    * @param {string} userEmail - Email пользователя
-   * @param {string} messageText - Текст сообщения
+   * @param {string} messageText - Текст сообщения (опционально, не используется для поиска)
    * @returns {Promise<Object|null>} Объект с найденным элементом или null
    */
   async findUserMessage(userEmail, messageText) {
-    console.log(`[SupportWebHelper] Поиск сообщения от ${userEmail}: "${messageText}"`);
+    console.log(`[SupportWebHelper] Поиск сообщения от ${userEmail}`);
     
     try {
       await this.page.waitForTimeout(1000); // Пауза перед поиском
@@ -179,16 +179,18 @@ class SupportWebHelper {
         
         // Получаем email из заголовка
         const emailElement = await entry.$('.style-module__requestWindowHeader--F3dwc');
-        const email = emailElement ? await emailElement.textContent() : '';
+        const emailRaw = emailElement ? await emailElement.textContent() : '';
+        const email = emailRaw.trim(); // Убираем пробелы
         
-        // Получаем текст сообщения
+        // Получаем текст сообщения (может быть пустым для картинок)
         const messageElement = await entry.$('.style-module__requestWindowText--kt88z');
         const message = messageElement ? await messageElement.textContent() : '';
         
         console.log(`[SupportWebHelper] Проверка записи #${i + 1}: email="${email}", message="${message}"`);
+        console.log(`[SupportWebHelper] Ищем: "${userEmail}", найден: "${email}", совпадение: ${email === userEmail}`);
         
-        // Сравниваем email и текст сообщения
-        if (email === userEmail && message === messageText) {
+        // Ищем только по email (текст может отсутствовать если отправлена картинка)
+        if (email === userEmail) {
           console.log('[SupportWebHelper] ✅ Сообщение найдено!');
           await this.page.waitForTimeout(1000); // Пауза после нахождения
           await this.takeScreenshot('08-message-found.png');

@@ -197,10 +197,14 @@ export function buildCapabilities({ execTimeout = 5000 } = {}) {
     // Автоматически закрываем системные попапы/оверлеи (например "Viewing full screen")
     'appium:autoAcceptAlerts': true,
     'appium:autoDismissAlerts': true,
-    // Отключаем keyboard capabilities - сервис settings не работает в CI эмуляторе
-    // 'appium:unicodeKeyboard': process.env.FORCED_UNICODE_IME === 'true' ? true : !isReal,
-    // 'appium:resetKeyboard': !isReal,
   };
+
+  // ОТКЛЮЧЕНИЕ ЭКРАННОЙ КЛАВИАТУРЫ: работает только на эмуляторах
+  // На реальных устройствах требует android.permission.WRITE_SECURE_SETTINGS
+  if (!isReal) {
+    baseCaps['appium:unicodeKeyboard'] = true;
+    baseCaps['appium:resetKeyboard'] = true;
+  }
 
   if (isCi || !isReal) {
     baseCaps['appium:app'] = process.env.APK_PATH || apkPath;

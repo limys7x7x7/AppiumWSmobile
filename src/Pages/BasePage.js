@@ -143,25 +143,14 @@ export default class BasePage {
       console.log(`[BasePage.tapByCoordinates] Клик по координатам: x=${x}, y=${y} (${deviceType})`);
       
       if (global.isRealDevice) {
-        // === ДЛЯ РЕАЛЬНОГО УСТРОЙСТВА: используем mobile: clickGesture ===
-        try {
-          console.log(`[BasePage.tapByCoordinates] Попытка клика через mobile: clickGesture`);
-          await driver.execute('mobile: clickGesture', {
-            x: x,
-            y: y
-          });
-          console.log(`[BasePage.tapByCoordinates] ✅ Клик выполнен через mobile: clickGesture`);
-        } catch (gestureError) {
-          // Если clickGesture не работает, пробуем альтернативный метод
-          console.warn(`[BasePage.tapByCoordinates] ⚠️ mobile: clickGesture не сработал: ${gestureError.message}`);
-          console.log(`[BasePage.tapByCoordinates] Попытка клика через touchPerform`);
-          await driver.touchPerform([
-            { action: 'press', options: { x: x, y: y } },
-            { action: 'wait', options: { ms: 100 } },
-            { action: 'release' }
-          ]);
-          console.log(`[BasePage.tapByCoordinates] ✅ Клик выполнен через touchPerform`);
-        }
+        // === ДЛЯ РЕАЛЬНОГО УСТРОЙСТВА: используем ADB команду ===
+        // Это самый надежный метод для физических устройств
+        console.log(`[BasePage.tapByCoordinates] Используем ADB input tap для реального устройства`);
+        await driver.execute('mobile: shell', {
+          command: 'input',
+          args: ['tap', x.toString(), y.toString()]
+        });
+        console.log(`[BasePage.tapByCoordinates] ✅ Клик выполнен через ADB shell input tap`);
       } else {
         // === ДЛЯ ЭМУЛЯТОРА: используем W3C Actions API ===
         await driver.performActions([
@@ -189,6 +178,18 @@ export default class BasePage {
     } catch (error) {
       console.error(`[BasePage.tapByCoordinates] ❌ Ошибка клика по координатам: ${error.message}`);
       throw new Error(`Tap by coordinates failed at (${x}, ${y}): ${error.message}`);
+    }
+  }
+
+  // === МЕТОД: СКРЫТЬ КЛАВИАТУРУ ===
+  // Принудительно скрывает клавиатуру (полезно на реальных устройствах)
+  async hideKeyboard() {
+    try {
+      await driver.hideKeyboard();
+      console.log('[BasePage.hideKeyboard] ✅ Клавиатура скрыта');
+    } catch (error) {
+      // Клавиатура уже скрыта или недоступна - игнорируем
+      console.log('[BasePage.hideKeyboard] ℹ️ Клавиатура уже скрыта или недоступна');
     }
   }
 

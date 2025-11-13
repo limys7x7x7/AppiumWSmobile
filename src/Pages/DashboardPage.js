@@ -52,17 +52,46 @@ class DashboardPage extends BasePage {
   // === МЕТОД: КЛИК ПО КНОПКЕ ЧАТ (ПО КООРДИНАТАМ) ===
   // Клик по кнопке "Чат" в нижнем баре по координатам
   // Используется когда элемент не доступен в DOM дереве
-  // @param {number} x - координата X (по умолчанию 880)
-  // @param {number} y - координата Y (по умолчанию 2970)
+  // @param {number} x - координата X (опционально, переопределяет автоопределение)
+  // @param {number} y - координата Y (опционально, переопределяет автоопределение)
   async tapChatButton(x = null, y = null) {
-    // Если координаты не переданы, используем фиксированные значения
-    if (x === null || y === null) {
+    // Если координаты переданы явно, используем их
+    if (x !== null && y !== null) {
+      console.log(`[DashboardPage.tapChatButton] Используются переданные координаты: x=${x}, y=${y}`);
+      await this.tapByCoordinates(x, y);
+      return;
+    }
+
+    // Получаем размер экрана для расчета координат
+    const windowSize = await driver.getWindowSize();
+    console.log(`[DashboardPage.tapChatButton] Размер экрана: width=${windowSize.width}, height=${windowSize.height}`);
+    
+    // Автоопределение координат в зависимости от типа устройства
+    const deviceType = global.isRealDevice ? 'реальное устройство' : 'эмулятор';
+    
+    if (global.isRealDevice) {
+      // Координаты для реального устройства - кнопка "Чат" третья слева в нижней панели
+      // Расчет: X = 62.5% ширины экрана (третья из четырех кнопок: 25%, 37.5%, 62.5%, 87.5%)
+      //         Y = высота - 100px (отступ от низа для нижней панели)
+      x = Math.round(windowSize.width * 0.625);  // 62.5% ширины = третья кнопка
+      y = windowSize.height - 100;               // Отступ 100px от низа
+      console.log(`[DashboardPage.tapChatButton] ${deviceType}: рассчитанные координаты x=${x}, y=${y}`);
+      
+      // Делаем скриншот для проверки
+      try {
+        const screenshotPath = `allure-results/screenshots/chat-button-real-device-${Date.now()}.png`;
+        await driver.saveScreenshot(screenshotPath);
+        console.log(`[DashboardPage.tapChatButton] Скриншот сохранен: ${screenshotPath}`);
+      } catch (screenshotError) {
+        console.error(`[DashboardPage.tapChatButton] Ошибка при создании скриншота: ${screenshotError.message}`);
+      }
+    } else {
+      // Координаты для эмулятора (проверенные)
       x = 880;
       y = 2970;
-      console.log(`[DashboardPage.tapChatButton] Фиксированные координаты: x=${x}, y=${y}`);
-    } else {
-      console.log(`[DashboardPage.tapChatButton] Используются переданные координаты: x=${x}, y=${y}`);
+      console.log(`[DashboardPage.tapChatButton] ${deviceType}: координаты x=${x}, y=${y}`);
     }
+    
     await this.tapByCoordinates(x, y);
   }
 

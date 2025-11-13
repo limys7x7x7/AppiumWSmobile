@@ -48,36 +48,24 @@ class ProfilePage extends BasePage {
     const dateField = await $(this.birthDateField);
     await dateField.waitForDisplayed({ timeout: 5000 });
     await dateField.click();
-    await browser.pause(1000);
+    await browser.pause(1500);
     
     const DatePickerPage = (await import('./blocks/DatePickerPage.js')).default;
     
     await DatePickerPage.clickDatePickerYearHeader();
-    await browser.pause(1500);
+    await browser.pause(2000);
     
     const targetYear = year.toString();
-    console.log(`[ProfilePage.setBirthDate] Скроллим вниз к году: ${targetYear}`);
+    console.log(`[ProfilePage.setBirthDate] Поиск года: ${targetYear}`);
     
-    // Делаем 4 свайпа вниз для доступа к старым годам
-    for (let i = 0; i < 2; i++) {
-      await driver.execute('mobile: swipeGesture', {
-        left: 500,
-        top: 1500,
-        width: 200,
-        height: 800,
-        direction: 'down',
-        percent: 0.75
-      });
-      await browser.pause(300);
-    }
-    
-    // Теперь ищем нужный год
+    // Используем UiScrollable для автоматического поиска года без фиксированных свайпов
     const scrollSelector = 
       'android=new UiScrollable(new UiSelector().scrollable(true)).setAsVerticalList()' +
       `.scrollIntoView(new UiSelector().text("${targetYear}"))`;
     
     try {
       const yearElement = await $(scrollSelector);
+      await yearElement.waitForDisplayed({ timeout: 5000 });
       await browser.pause(500);
       await yearElement.click();
       console.log(`[ProfilePage.setBirthDate] ✅ Год ${targetYear} выбран`);
@@ -87,7 +75,6 @@ class ProfilePage extends BasePage {
     }
     
     await browser.pause(500);
-    
     await DatePickerPage.clickOkButton();
     await browser.pause(500);
   }

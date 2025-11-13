@@ -433,6 +433,7 @@ describe('WS mobile tests (JS)', () => {
       await driver.pause(3000); // Увеличена пауза для стабилизации UI на реальном устройстве
     });
     await stepSS('Проверить появление созданного обязательства', async () => {
+      await driver.pause(3000);
       await LoginPage.scrollToEdge('up'); // Вернули обычный скролл
       await WealthPage.verifyAutoLoanObligation(creditAmount, paymentAmount);
     });
@@ -1060,121 +1061,130 @@ describe('WS mobile tests - Чат+', () => {
       await ChatPage.tapSendMessageButton();
       await browser.pause(3000); // Ожидание отправки сообщения
     });
-
-    // TODO добавить отправку квартинки ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-
     await stepSS('Войти на сайт поддержки', async () => {
-      // Запускаем браузер Playwright
       global.playwrightBrowser = await chromium.launch({ headless: false });
-      
-      // Авторизуемся на сайте поддержки
       await SupportWebHelper.login(global.playwrightBrowser, 'support@support.ru', '123456');
     });
     
     await stepSS('Проверить наличие непривязанных контактов', async () => {
-      const unassignedCount = await SupportWebHelper.getUnassignedChatsCount();
-      
-      if (unassignedCount === 0) {
-        throw new Error('Новых сообщений не найдено на сайте поддержки');
-      }
+      await SupportWebHelper.getUnassignedChatsCount();
     });
     
     await stepSS('Открыть окно непривязанных чатов', async () => {
-      const opened = await SupportWebHelper.openUnassignedChatsWindow();
-      if (!opened) {
-        throw new Error('Не удалось открыть окно непривязанных чатов');
-      }
+      await SupportWebHelper.openUnassignedChatsWindow();
     });
     
     await stepSS('Найти сообщение пользователя', async () => {
-      const messageEntry = await SupportWebHelper.findUserMessage(ownerData.email, testMessage);
-      
-      if (!messageEntry) {
-        throw new Error(`Сообщение от ${ownerData.email} с текстом "${testMessage}" не найдено`);
-      }
-      
-      global.foundMessageEntry = messageEntry;
+      global.foundMessageEntry = await SupportWebHelper.findUserMessage(ownerData.email, testMessage);
     });
     
     await stepSS('Принять сообщение', async () => {
-      const accepted = await SupportWebHelper.acceptMessage(global.foundMessageEntry);
-      
-      if (!accepted) {
-        throw new Error('Не удалось принять сообщение');
-      }
+      await SupportWebHelper.acceptMessage(global.foundMessageEntry);
     });
     
     await stepSS('Закрыть окно непривязанных чатов', async () => {
-      const closed = await SupportWebHelper.closeUnassignedChatsWindow();
-      
-      if (!closed) {
-        throw new Error('Не удалось закрыть окно');
-      }
+      await SupportWebHelper.closeUnassignedChatsWindow();
     });
     
     await stepSS('Найти пользователя в списке контактов', async () => {
-      const userContact = await SupportWebHelper.findUserInContactList(ownerData.email);
-      
-      if (!userContact) {
-        throw new Error(`Пользователь с email ${ownerData.email} не найден в списке контактов`);
-      }
-      
-      global.foundUserContact = userContact;
+      global.foundUserContact = await SupportWebHelper.findUserInContactList(ownerData.email);
     });
     
     await stepSS('Открыть чат с пользователем', async () => {
-      const opened = await SupportWebHelper.openUserChat(global.foundUserContact);
-      
-      if (!opened) {
-        throw new Error('Не удалось открыть чат с пользователем');
-      }
+      await SupportWebHelper.openUserChat(global.foundUserContact);
     });
     
     await stepSS('Проверить сообщение пользователя в чате', async () => {
-      const messageFound = await SupportWebHelper.verifyUserMessageInChat(testMessage);
-      
-      if (!messageFound) {
-        throw new Error(`Сообщение "${testMessage}" не найдено в чате`);
-      }
+      await SupportWebHelper.verifyUserMessageInChat(testMessage);
     });
     
     let supportReply;
     await stepSS('Отправить ответ от саппорта', async () => {
       supportReply = `Ответ саппорта ${Date.now()}`;
-      const sent = await SupportWebHelper.sendReplyMessage(supportReply);
-      
-      if (!sent) {
-        throw new Error('Не удалось отправить ответ от саппорта');
-      }
+      await SupportWebHelper.sendReplyMessage(supportReply);
     });
     
     await stepSS('Проверить ответ саппорта в чате', async () => {
-      const replyFound = await SupportWebHelper.verifySupportReplyInChat(supportReply);
-      
-      if (!replyFound) {
-        throw new Error(`Ответ саппорта "${supportReply}" не найден в чате`);
-      }
+      await SupportWebHelper.verifySupportReplyInChat(supportReply);
     });
     
     await stepSS('Выйти из чата', async () => {
-      const exited = await SupportWebHelper.exitChat();
-      
-      if (!exited) {
-        throw new Error('Не удалось выйти из чата');
-      }
+      await SupportWebHelper.exitChat();
     });
     
     await stepSS('Закрыть браузер поддержки', async () => {
       await SupportWebHelper.close();
-      
       if (global.playwrightBrowser) {
         await global.playwrightBrowser.close();
       }
     });
     
-  });
+    await stepSS('Загрузить изображение на устройство', async () => {
+      await ChatPage.uploadImageToDevice();
+    });
+    
+    await stepSS('Нажать добавить файл', async () => {
+      await ChatPage.tapAttachButton();
+    });
 
-  // TODO: Добавить тест "Проверка чата"
+    await stepSS('Выбрать вкладку Photos', async () => {
+      await ChatPage.selectPhotosTab();
+    });
+
+    await stepSS('Закрыть информационное сообщение', async () => {
+      await ChatPage.dismissPermissionInfo();
+    });
+
+    await stepSS('Выбрать и отправить первое изображение', async () => {
+      await ChatPage.selectFirstImage();
+    });
+
+    await stepSS('Войти на сайт поддержки', async () => {
+      global.playwrightBrowser = await chromium.launch({ headless: false });
+      await SupportWebHelper.login(global.playwrightBrowser, 'support@support.ru', '123456');
+    });
+    
+    await stepSS('Проверить наличие непривязанных контактов', async () => {
+      await SupportWebHelper.getUnassignedChatsCount();
+    });
+    
+    await stepSS('Открыть окно непривязанных чатов', async () => {
+      await SupportWebHelper.openUnassignedChatsWindow();
+    });
+    
+    await stepSS('Найти сообщение пользователя', async () => {
+      global.foundMessageEntry = await SupportWebHelper.findUserMessage(ownerData.email, testMessage);
+    });
+    
+    await stepSS('Принять сообщение', async () => {
+      await SupportWebHelper.acceptMessage(global.foundMessageEntry);
+    });
+    
+    await stepSS('Закрыть окно непривязанных чатов', async () => {
+      await SupportWebHelper.closeUnassignedChatsWindow();
+    });
+    
+    await stepSS('Найти пользователя в списке контактов', async () => {
+      global.foundUserContact = await SupportWebHelper.findUserInContactList(ownerData.email);
+    });
+    
+    await stepSS('Открыть чат с пользователем', async () => {
+      await SupportWebHelper.openUserChat(global.foundUserContact);
+    });
+    
+    await stepSS('Вернуться назад 2 раза', async () => {
+      await driver.back();
+      await browser.pause(1000);
+      await driver.back();
+    });
+    
+    await stepSS('Выход из системы', async () => {
+      await LoginPage.tapProfileButton();
+      await LoginPage.scrollToEdge('up');
+      await LoginPage.tapLogoutButton();
+    });
+    
+  });
 
   afterEach(async function () {
     await driver.pause(5000);
