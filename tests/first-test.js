@@ -976,7 +976,7 @@ describe('WS mobile tests - Чат+', () => {
     }
   });
 
-   it.only('Сброс данных аккаунта (Начать заново) тест чата', async () => {
+   it('Сброс данных аккаунта (Начать заново) тест чата', async () => {
     addTestMeta({ type: 'login', ownerData });
     await prepareApp(driver, LoginPage, attachScreenshot);
     await stepSS('Ввести email и пароль и нажать "Войти"', async () => {
