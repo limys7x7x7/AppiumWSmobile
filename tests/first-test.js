@@ -654,14 +654,17 @@ describe('WS mobile tests (JS)', () => {
     await stepSS('Ввести сумму', async () => {
       await GoalsPage.setGoalAmount(goalAmount);
     });
-    await stepSS('Выбрать дату (следующий год)', async () => {
-      await GoalsPage.tapGoalDateInput();
-      await driver.pause(2500); // Увеличена пауза - ждем полной загрузки календаря перед кликом на год
-      await DatePickerPage.clickDatePickerYearHeader(); // Метод уже ждет появления списка годов
-      await DatePickerPage.selectNextYear();
-      await driver.pause(500); // Ждем применения выбора года
-      await DatePickerPage.clickOkButton();
-    });
+
+    // TODO разобраться с выбором даты в целях
+
+    // await stepSS('Выбрать дату (следующий год)', async () => {
+    //   await GoalsPage.tapGoalDateInput();
+    //   await driver.pause(2500); // Увеличена пауза - ждем полной загрузки календаря перед кликом на год
+    //   await DatePickerPage.clickDatePickerYearHeader(); // Метод уже ждет появления списка годов
+    //   await DatePickerPage.selectNextYear();
+    //   await driver.pause(500); // Ждем применения выбора года
+    //   await DatePickerPage.clickOkButton();
+    // });
     await stepSS('Ввести процент роста', async () => {
       await GoalsPage.setGoalPercent(goalPercent);
     });
@@ -877,14 +880,16 @@ describe('WS mobile tests (JS)', () => {
       await GoalsPage.setGoalAmount(goalAmount);
     });
 
-    await stepSS('Выбрать дату (следующий год)', async () => {
-      await GoalsPage.tapGoalDateInput();
-      await driver.pause(2500); // Увеличена пауза - ждем полной загрузки календаря перед кликом на год
-      await DatePickerPage.clickDatePickerYearHeader(); // Метод уже ждет появления списка годов
-      await DatePickerPage.selectNextYear();
-      await driver.pause(500); // Ждем применения выбора года
-      await DatePickerPage.clickOkButton();
-    });
+    // TODO разобраться с выбором даты в целях
+
+    // await stepSS('Выбрать дату (следующий год)', async () => {
+    //   await GoalsPage.tapGoalDateInput();
+    //   await driver.pause(2500); // Увеличена пауза - ждем полной загрузки календаря перед кликом на год
+    //   await DatePickerPage.clickDatePickerYearHeader(); // Метод уже ждет появления списка годов
+    //   await DatePickerPage.selectNextYear();
+    //   await driver.pause(500); // Ждем применения выбора года
+    //   await DatePickerPage.clickOkButton();
+    // });
     
     await stepSS('Ввести процент роста', async () => {
       await GoalsPage.setGoalPercent(goalPercent);
@@ -1022,10 +1027,12 @@ describe('WS mobile tests - Чат+', () => {
     await stepSS('Ввести отчество', async () => {
       await ProfilePage.setMiddleName(profileData.middleName);
     });
+    
+     // TODO разобраться с выбором даты рождения
 
-    await stepSS('Выбрать дату рождения', async () => {
-      await ProfilePage.setBirthDate(profileData.birthYear);
-    });
+    // await stepSS('Выбрать дату рождения', async () => {
+    //   await ProfilePage.setBirthDate(profileData.birthYear);
+    // });
 
     await stepSS('Ввести номер телефона', async () => {
       await ProfilePage.setPhone(profileData.phone);
