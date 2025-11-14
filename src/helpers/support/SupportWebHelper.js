@@ -248,6 +248,48 @@ class SupportWebHelper {
   }
 
   /**
+   * Принимает запрос технической поддержки (нажимает кнопку "Принять" в окне запроса)
+   * @returns {Promise<boolean>} true если запрос принят успешно
+   */
+  async acceptRequest() {
+    console.log('[SupportWebHelper] Принятие запроса технической поддержки...');
+
+    try {
+      await this.page.waitForTimeout(1000); // Пауза перед действием
+
+      // ✅ Ждем появления текста "Запрос технической поддержки" (стабильный селектор)
+      await this.page.waitForSelector('text=Запрос технической поддержки', { timeout: 10000 });
+      console.log('[SupportWebHelper] Окно запроса появилось');
+      await this.takeScreenshot('08-request-window.png');
+
+      // ✅ Находим кнопку "Принять" по тексту (стабильный селектор)
+      const acceptButton = await this.page.getByRole('button', { name: 'Принять' });
+
+      if (!acceptButton) {
+        console.log('[SupportWebHelper] ❌ Кнопка "Принять" не найдена');
+        await this.takeScreenshot('error-accept-button.png');
+        return false;
+      }
+
+      // Нажимаем кнопку
+      await acceptButton.click();
+      console.log('[SupportWebHelper] Клик по кнопке "Принять"');
+
+      // Ждем обработки запроса
+      await this.page.waitForTimeout(2000); // Пауза после клика для обработки
+      await this.takeScreenshot('09-request-accepted.png');
+
+      console.log('[SupportWebHelper] ✅ Запрос принят');
+      return true;
+
+    } catch (error) {
+      console.log(`[SupportWebHelper] ❌ Ошибка принятия запроса: ${error.message}`);
+      await this.takeScreenshot('error-accept-request.png');
+      return false;
+    }
+  }
+
+  /**
    * Закрывает окно непривязанных чатов
    * @returns {Promise<boolean>} true если окно закрыто успешно
    */

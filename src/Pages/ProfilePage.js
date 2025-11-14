@@ -49,20 +49,29 @@ class ProfilePage extends BasePage {
     await dateField.waitForDisplayed({ timeout: 5000 });
     await dateField.click();
     await browser.pause(1500);
-    
+
     const DatePickerPage = (await import('./blocks/DatePickerPage.js')).default;
-    
+
     await DatePickerPage.clickDatePickerYearHeader();
-    // Пауза не нужна - clickDatePickerYearHeader уже ждет появления списка
-    
+
+    // ✅ ПРОВЕРЯЕМ что список годов ДЕЙСТВИТЕЛЬНО открылся
+    console.log('[ProfilePage.setBirthDate] Проверка открытия списка годов...');
+    const yearListView = await $('//android.widget.ListView[@resource-id="android:id/date_picker_year_picker"]');
+    const isListOpened = await yearListView.waitForDisplayed({ timeout: 3000 }).catch(() => false);
+
+    if (!isListOpened) {
+      throw new Error('[ProfilePage.setBirthDate] ❌ КРИТИЧЕСКАЯ ОШИБКА: Список годов не открылся после клика по заголовку года!');
+    }
+    console.log('[ProfilePage.setBirthDate] ✅ Список годов открыт');
+
     const targetYear = year.toString();
     console.log(`[ProfilePage.setBirthDate] Поиск года: ${targetYear}`);
-    
+
     // Используем UiScrollable для автоматического поиска года без фиксированных свайпов
-    const scrollSelector = 
+    const scrollSelector =
       'android=new UiScrollable(new UiSelector().scrollable(true)).setAsVerticalList()' +
       `.scrollIntoView(new UiSelector().text("${targetYear}"))`;
-    
+
     try {
       const yearElement = await $(scrollSelector);
       await yearElement.waitForDisplayed({ timeout: 5000 });
@@ -73,7 +82,7 @@ class ProfilePage extends BasePage {
       console.log(`[ProfilePage.setBirthDate] ❌ Ошибка выбора года: ${error.message}`);
       throw error;
     }
-    
+
     await browser.pause(500);
     await DatePickerPage.clickOkButton();
     await browser.pause(500);
@@ -96,6 +105,10 @@ class ProfilePage extends BasePage {
   // === МЕТОД: СОХРАНЕНИЕ ПРОФИЛЯ ===
   async tapSaveButton() {
     await this.click(this.saveButton);
+    // ✅ Проверяем что профиль сохранился (кнопка "Начать заново" доступна)
+    await browser.pause(2000); // Даем время на сохранение профиля на сервере
+    await this.waitForElement(this.startOverButton, 5000);
+    console.log('[ProfilePage.tapSaveButton] ✅ Профиль сохранен');
   }
 
   // === МЕТОД: ЗАПОЛНЕНИЕ ВСЕГО ПРОФИЛЯ ===

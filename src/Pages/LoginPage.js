@@ -59,15 +59,24 @@ class LoginPage extends BasePage {
   }
   async tapRegistrationButton() {
     await this.click(this.registrationButton);
+    // ✅ Проверяем что форма регистрации открылась
+    await this.waitForElement(this.emailInput, 5000);
+    console.log('[LoginPage.tapRegistrationButton] ✅ Форма регистрации открыта');
   }
   async tapSubmitRegistrationButton() {
     await this.click(this.submitRegistrationButton);
+    // ✅ Проверяем что экран ввода кода подтверждения открылся
+    await this.waitForElement(this.confirmationCodeInput, 10000);
+    console.log('[LoginPage.tapSubmitRegistrationButton] ✅ Экран ввода кода открыт');
   }
   async tapConfirmButton() {
     await this.click(this.confirmButton);
   }
   async tapProfileButton() {
     await this.click(this.profileButton);
+    // ✅ Проверяем что профиль открылся (кнопка редактирования видна сразу)
+    await this.waitForElement(this.editProfileButton, 5000);
+    console.log('[LoginPage.tapProfileButton] ✅ Профиль открыт');
   }
   async tapEditProfileButton() {
     await this.click(this.editProfileButton);

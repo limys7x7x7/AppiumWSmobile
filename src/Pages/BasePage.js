@@ -76,13 +76,13 @@ export default class BasePage {
   // timeout: время ожидания (по умолчанию 7 сек). Изменить: передать другое значение
   async click(selectorOrElement, timeout = 7000) {  // ОПТИМИЗИРОВАНО: 7 сек вместо 10
     const selector = typeof selectorOrElement === 'string' ? selectorOrElement : '<element>';
-    
+
     // Получаем готовый элемент: либо ждем его, либо используем переданный
     const element =
       typeof selectorOrElement === 'string'
         ? await this.waitForElement(selectorOrElement, timeout)  // ВКЛЮЧЕНО: умное ожидание
         : selectorOrElement;  // Используем готовый элемент
-        
+
     try {
       // Дополнительная проверка кликабельности через getAttribute (для Android/RN)
       // ВАЖНО: НЕ используем isClickable() - он не работает на мобильных (вызывает execute/sync)
@@ -108,23 +108,27 @@ export default class BasePage {
           timeoutMsg: 'Элемент не кликабелен (clickable=false)',
         },
       );
-      
+
       // Выполняем клик
       await element.click();
-      
-      // Пауза после клика для стабильности
-      await browser.pause(100);  // ОПТИМИЗИРОВАНО: 100ms для баланса скорости и стабильности
+
+      // ✅ АДАПТИВНАЯ ПАУЗА: увеличена для CI и реальных устройств
+      // CI и реальные устройства медленнее обрабатывают UI обновления после клика
+      const isSlowEnvironment = global.isRealDevice || process.env.CI;
+      const pauseAfterClick = isSlowEnvironment ? 500 : 100;
+      await browser.pause(pauseAfterClick);
+
       return element;  // Возвращаем элемент после успешного клика
-      
+
     } catch (error) {
       // Собираем расширенную отладочную информацию при ошибке
       const elementInfo = await this.getElementDebugInfo(element, selector);
-      
+
       // Создаем расширенную ошибку с деталями элемента
       const enhancedError = new Error(
         `Click failed for element "${selector}" in method "click"\nElement info: ${elementInfo}\nOriginal error: ${error.message}`,
       );
-      
+
       // Добавляем дополнительные свойства для отладки
       enhancedError.selector = selector;
       enhancedError.method = 'click';
@@ -305,19 +309,6 @@ export default class BasePage {
   async blurActiveElement() {
     await driver.keys(['Enter']);  // Нажимаем Enter для снятия фокуса
     await browser.pause(500);     // ОПТИМИЗИРОВАНО: 500ms вместо 1000ms
-  }
-
-  // === МЕТОД: СКРЫТИЕ КЛАВИАТУРЫ ===
-  // Скрывает экранную клавиатуру на мобильном устройстве
-  async hideKeyboard() {
-    try {
-      // Для Android используем встроенную команду hideKeyboard
-      await driver.hideKeyboard();
-      await browser.pause(300); // Пауза после скрытия клавиатуры
-      console.log('[BasePage] Клавиатура скрыта');
-    } catch (error) {
-      console.log('[BasePage] Не удалось скрыть клавиатуру (возможно уже скрыта):', error.message);
-    }
   }
 
   // === МЕТОД: СБОР ОТЛАДОЧНОЙ ИНФОРМАЦИИ ===

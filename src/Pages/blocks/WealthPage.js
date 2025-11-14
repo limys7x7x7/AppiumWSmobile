@@ -269,17 +269,15 @@ class WealthPage extends BasePage {
   async verifyAssetCreated(name, amount) {
     const formattedAmount = amount.toLocaleString('ru-RU').replace(/\s/g, ' ');
     const contentDesc = `${name}, ${formattedAmount} ₽`;
-    
+
     console.log(`[verifyAssetCreated] Проверяем актив с content-desc: "${contentDesc}"`);
-    
+
     const assetCardSelector = `android=new UiSelector().description("${contentDesc}")`;
     const assetCard = await $(assetCardSelector);
-    
-    const isDisplayed = await assetCard.isDisplayed();
-    if (!isDisplayed) {
-      throw new Error(`Актив с описанием "${contentDesc}" не отображается на экране`);
-    }
-    
+
+    // ✅ Ждем появления элемента (может появиться с задержкой после скролла)
+    await assetCard.waitForDisplayed({ timeout: 10000 });
+
     console.log(`[verifyAssetCreated] ✅ Актив "${name}" с суммой ${formattedAmount} ₽ успешно создан`);
   }
 }

@@ -24,23 +24,37 @@ class ScrollHelper {
       const centerX = Math.round(width * 0.5);
       const startY = direction === 'up' ? Math.round(height * 0.7) : Math.round(height * 0.3);
       const endY = direction === 'up' ? Math.round(height * 0.3) : Math.round(height * 0.7);
+
       this.log(`Performing swipe ${direction}: ${centerX},${startY} -> ${centerX},${endY}`, debug);
-      await browser.performActions([
-        {
-          type: 'pointer',
-          id: 'finger1',
-          parameters: { pointerType: 'touch' },
-          actions: [
-            { type: 'pointerMove', duration: 0, x: centerX, y: startY },
-            { type: 'pointerDown', button: 0 },
-            { type: 'pause', duration: 100 },
-            { type: 'pointerMove', duration: 600, x: centerX, y: endY },
-            { type: 'pointerUp', button: 0 },
-          ],
-        },
-      ]);
-      await browser.releaseActions();
-      this.log(`Swipe ${direction} completed`, debug);
+
+      // ✅ ПРОВЕРКА: реальное устройство или эмулятор
+      if (global.isRealDevice) {
+        // === ДЛЯ РЕАЛЬНОГО УСТРОЙСТВА: используем ADB команду ===
+        this.log(`Using ADB shell input swipe for real device`, debug);
+        await driver.execute('mobile: shell', {
+          command: 'input',
+          args: ['swipe', centerX.toString(), startY.toString(), centerX.toString(), endY.toString(), '600']
+        });
+        this.log(`Swipe ${direction} completed via ADB`, debug);
+      } else {
+        // === ДЛЯ ЭМУЛЯТОРА: используем W3C Actions API ===
+        await browser.performActions([
+          {
+            type: 'pointer',
+            id: 'finger1',
+            parameters: { pointerType: 'touch' },
+            actions: [
+              { type: 'pointerMove', duration: 0, x: centerX, y: startY },
+              { type: 'pointerDown', button: 0 },
+              { type: 'pause', duration: 100 },
+              { type: 'pointerMove', duration: 600, x: centerX, y: endY },
+              { type: 'pointerUp', button: 0 },
+            ],
+          },
+        ]);
+        await browser.releaseActions();
+        this.log(`Swipe ${direction} completed via performActions`, debug);
+      }
     } catch (error) {
       this.log(`Swipe ${direction} failed: ${error && error.message}`, debug);
       throw error;

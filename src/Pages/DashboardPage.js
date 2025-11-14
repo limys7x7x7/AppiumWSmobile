@@ -25,15 +25,27 @@ const selectors = {
 class DashboardPage extends BasePage {
   async tapAddButton() {
     await this.click(this.addButton);
+    // ✅ Проверяем что страница Благосостояния открылась (кнопка плюс видна)
+    const rectViewElement = 'android=new UiSelector().className("android.view.ViewGroup").instance(18)';
+    await this.waitForElement(rectViewElement, 5000);
+    console.log('[DashboardPage.tapAddButton] ✅ Страница Благосостояния открыта');
   }
   async tapIncomeRectView() {
     await this.click(this.incomeRectView);
+    // ✅ Проверяем что форма доходов/расходов открылась
+    const expenseTypeButton = '~Расход';
+    await this.waitForElement(expenseTypeButton, 5000);
+    console.log('[DashboardPage.tapIncomeRectView] ✅ Форма доходов/расходов открыта');
   }
   async tapIncomeExpenseSection() {
     await this.click(this.incomeExpenseSection);
   }
   async tapWealthSection() {
     await this.click(this.wealthSection);
+    // ✅ Проверяем что страница Благосостояния открылась (кнопка плюс видна)
+    const rectViewElement = 'android=new UiSelector().className("android.view.ViewGroup").instance(18)';
+    await this.waitForElement(rectViewElement, 5000);
+    console.log('[DashboardPage.tapWealthSection] ✅ Страница Благосостояния открыта');
   }
   async tapPreviousMonthThreeTimes() {
     for (let i = 0; i < 3; i++) {
