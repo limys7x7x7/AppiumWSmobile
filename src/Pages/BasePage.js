@@ -274,17 +274,24 @@ export default class BasePage {
       
       // Кликаем по полю для фокуса
       await element.click();
-      await browser.pause(50);  // ОПТИМИЗИРОВАНО: 50ms короткая пауза
-      
+
+      // ✅ ADAPTIVE PAUSE: CI/реальное устройство медленнее
+      const isSlowEnvironment = global.isRealDevice || process.env.CI;
+      const pauseAfterClick = isSlowEnvironment ? 200 : 50;
+      const pauseBetweenDigits = isSlowEnvironment ? 100 : 30;
+      const pauseAfterEnter = isSlowEnvironment ? 300 : 100;
+
+      await browser.pause(pauseAfterClick);
+
       // Вводим каждую цифру по отдельности
       for (const digit of value.toString()) {
         await driver.keys([digit]);  // Отправляем цифру напрямую драйверу
-        await browser.pause(30);    // ОПТИМИЗИРОВАНО: 30ms между цифрами
+        await browser.pause(pauseBetweenDigits);
       }
-      
+
       // Подтверждаем ввод нажатием Enter
       await driver.keys(['Enter']);
-      await browser.pause(100);  // ОПТИМИЗИРОВАНО: 100ms после Enter
+      await browser.pause(pauseAfterEnter);
       return element;
       
     } catch (error) {

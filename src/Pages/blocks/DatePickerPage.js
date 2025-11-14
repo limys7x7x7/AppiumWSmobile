@@ -71,19 +71,55 @@ class DatePickerPage extends BasePage {
     let isYearListOpened = false;
     const maxRetries = 5;
 
+    // ✅ ADAPTIVE PAUSE: CI окружение требует больше времени
+    const isCI = process.env.CI;
+    const pauseAfterClick = isCI ? 3000 : 1500; // CI: 3 секунды
+
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       console.log(`[DatePickerPage] Попытка ${attempt}/${maxRetries}: Клик по элементу года...`);
 
       try {
         // Получаем СВЕЖИЙ элемент на каждой итерации
-        const yearHeader = this.datePickerYearHeader;
+        const yearHeaderSelector = '//android.widget.TextView[@resource-id="android:id/date_picker_header_year"]';
+        const yearHeader = await $(yearHeaderSelector);
 
-        // Используем BasePage.click() с самого начала - он делает все проверки
-        await this.click(yearHeader);
-        console.log(`[DatePickerPage] ✅ Клик ${attempt} выполнен через BasePage.click()`);
+        // Ждем что элемент существует
+        await yearHeader.waitForExist({ timeout: 5000 });
+        await yearHeader.waitForDisplayed({ timeout: 5000 });
 
-        // Даем время на открытие списка
-        await browser.pause(1500);
+        // 🔥 СТРАТЕГИЯ 1: Попытка обычного клика
+        if (attempt <= 2) {
+          console.log(`[DatePickerPage] Стратегия 1: Обычный клик`);
+          await this.click(yearHeader);
+        }
+        // 🔥 СТРАТЕГИЯ 2: Клик через mobile:clickGesture (для CI)
+        else if (attempt === 3) {
+          console.log(`[DatePickerPage] Стратегия 2: mobile:clickGesture`);
+          await driver.execute('mobile: clickGesture', {
+            elementId: yearHeader.elementId
+          });
+        }
+        // 🔥 СТРАТЕГИЯ 3: Клик по координатам через TouchAction
+        else {
+          console.log(`[DatePickerPage] Стратегия 3: TouchAction по координатам`);
+          const location = await yearHeader.getLocation();
+          const size = await yearHeader.getSize();
+          const centerX = Math.round(location.x + size.width / 2);
+          const centerY = Math.round(location.y + size.height / 2);
+
+          console.log(`[DatePickerPage] Координаты центра: x=${centerX}, y=${centerY}`);
+
+          await driver.touchAction({
+            action: 'tap',
+            x: centerX,
+            y: centerY
+          });
+        }
+
+        console.log(`[DatePickerPage] ✅ Клик ${attempt} выполнен (стратегия ${attempt <= 2 ? 1 : attempt === 3 ? 2 : 3})`);
+
+        // Даем время на открытие списка (больше для CI)
+        await browser.pause(pauseAfterClick);
 
         // Проверяем открылся ли список годов по самому ListView
         const yearListView = await $('//android.widget.ListView[@resource-id="android:id/date_picker_year_picker"]');
