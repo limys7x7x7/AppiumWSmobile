@@ -67,40 +67,30 @@ class DatePickerPage extends BasePage {
   }
   async clickDatePickerYearHeader() {
     console.log('[DatePickerPage] Клик по заголовку года...');
-    
-    // this.datePickerYearHeader уже элемент (из геттера), не нужно оборачивать в $()
-    const yearHeader = this.datePickerYearHeader;
-    
-    // Диагностика: проверяем элемент перед кликом
-    try {
-      const isDisplayed = await yearHeader.isDisplayed();
-      const isClickable = await yearHeader.getAttribute('clickable');
-      const text = await yearHeader.getText();
-      const bounds = await yearHeader.getAttribute('bounds');
-      console.log(`[DatePickerPage] Элемент года найден: displayed=${isDisplayed}, clickable=${isClickable}, text="${text}", bounds=${bounds}`);
-    } catch (error) {
-      console.log(`[DatePickerPage] ❌ Ошибка проверки элемента: ${error.message}`);
-    }
-    
-    // АГРЕССИВНЫЙ RETRY: Кликаем до 5 раз, пока список годов не откроется
+
     let isYearListOpened = false;
     const maxRetries = 5;
-    
+
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       console.log(`[DatePickerPage] Попытка ${attempt}/${maxRetries}: Клик по элементу года...`);
-      
+
       try {
-        await yearHeader.click();
-        console.log(`[DatePickerPage] ✅ Клик ${attempt} выполнен`);
-        await browser.pause(1500); // Пауза после клика
-        
-        // Проверяем открылся ли список годов
-        const currentYear = new Date().getFullYear();
-        const yearInList = await $(`//android.widget.TextView[@resource-id="android:id/text1" and @text="${currentYear}"]`);
-        isYearListOpened = await yearInList.isDisplayed().catch(() => false);
-        
+        // Получаем СВЕЖИЙ элемент на каждой итерации
+        const yearHeader = this.datePickerYearHeader;
+
+        // Используем BasePage.click() с самого начала - он делает все проверки
+        await this.click(yearHeader);
+        console.log(`[DatePickerPage] ✅ Клик ${attempt} выполнен через BasePage.click()`);
+
+        // Даем время на открытие списка
+        await browser.pause(1500);
+
+        // Проверяем открылся ли список годов по самому ListView
+        const yearListView = await $('//android.widget.ListView[@resource-id="android:id/date_picker_year_picker"]');
+        isYearListOpened = await yearListView.isDisplayed().catch(() => false);
+
         console.log(`[DatePickerPage] Проверка после попытки ${attempt}: список годов открыт = ${isYearListOpened}`);
-        
+
         if (isYearListOpened) {
           console.log(`[DatePickerPage] ✅ Список годов успешно открылся на попытке ${attempt}`);
           break;
@@ -111,16 +101,12 @@ class DatePickerPage extends BasePage {
         console.log(`[DatePickerPage] ❌ Ошибка на попытке ${attempt}: ${error.message}`);
       }
     }
-    
+
     if (!isYearListOpened) {
-      console.log(`[DatePickerPage] ❌ КРИТИЧНО: Список годов НЕ открылся после ${maxRetries} попыток!`);
-      // Пробуем через BasePage.click() как последнюю надежду
-      console.log('[DatePickerPage] Последняя попытка: Клик через BasePage.click()...');
-      await this.click(yearHeader);
-      await browser.pause(2000);
+      throw new Error('[DatePickerPage] ❌ КРИТИЧНО: Список годов НЕ открылся после всех попыток!');
     }
-    
-    console.log('[DatePickerPage] ✅ Готово к выбору года');
+
+    console.log('[DatePickerPage] ✅ Список годов открыт, готово к выбору года');
   }
   async selectYearOffset(offset) {
     const targetYear = new Date().getFullYear() + offset;
