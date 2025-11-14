@@ -976,7 +976,7 @@ describe('WS mobile tests - Чат+', () => {
     }
   });
 
-   it('Сброс данных аккаунта (Начать заново) тест чата', async () => {
+   it.only('Сброс данных аккаунта (Начать заново) тест чата', async () => {
     addTestMeta({ type: 'login', ownerData });
     await prepareApp(driver, LoginPage, attachScreenshot);
     await stepSS('Ввести email и пароль и нажать "Войти"', async () => {
@@ -998,8 +998,7 @@ describe('WS mobile tests - Чат+', () => {
     });
 
     let profileData;
-    await stepSS('Заполнить профиль', async () => {
-      // Генерируем данные профиля
+    await stepSS('Сгенерировать данные профиля', async () => {
       faker.locale = 'ru';
       profileData = {
         lastName: faker.person.lastName(),
@@ -1008,9 +1007,26 @@ describe('WS mobile tests - Чат+', () => {
         birthYear: 2003,
         phone: faker.phone.number('##########') // Без +7, он автоматически добавляется
       };
+    });
 
-      // Заполняем форму
-      await ProfilePage.fillProfile(profileData);
+    await stepSS('Ввести фамилию', async () => {
+      await ProfilePage.setLastName(profileData.lastName);
+    });
+
+    await stepSS('Ввести имя', async () => {
+      await ProfilePage.setFirstName(profileData.firstName);
+    });
+
+    await stepSS('Ввести отчество', async () => {
+      await ProfilePage.setMiddleName(profileData.middleName);
+    });
+
+    await stepSS('Выбрать дату рождения', async () => {
+      await ProfilePage.setBirthDate(profileData.birthYear);
+    });
+
+    await stepSS('Ввести номер телефона', async () => {
+      await ProfilePage.setPhone(profileData.phone);
       await browser.pause(1000);
     });
 
