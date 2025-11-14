@@ -82,32 +82,42 @@ class DatePickerPage extends BasePage {
       console.log(`[DatePickerPage] ❌ Ошибка проверки элемента: ${error.message}`);
     }
     
-    // ПОПЫТКА 1: Прямой клик по элементу
-    console.log('[DatePickerPage] Попытка 1: Прямой клик по элементу года...');
-    try {
-      await yearHeader.click();
-      console.log('[DatePickerPage] ✅ Прямой клик выполнен');
-      await browser.pause(2000); // Увеличена пауза - ждем открытия списка годов
-    } catch (error) {
-      console.log(`[DatePickerPage] ❌ Прямой клик не сработал: ${error.message}`);
+    // АГРЕССИВНЫЙ RETRY: Кликаем до 5 раз, пока список годов не откроется
+    let isYearListOpened = false;
+    const maxRetries = 5;
+    
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      console.log(`[DatePickerPage] Попытка ${attempt}/${maxRetries}: Клик по элементу года...`);
       
-      // ПОПЫТКА 2: Клик через BasePage.click()
-      console.log('[DatePickerPage] Попытка 2: Клик через BasePage.click()...');
-      await this.click(yearHeader);
-      console.log('[DatePickerPage] ✅ BasePage.click() выполнен');
-      await browser.pause(2000); // Увеличена пауза - ждем открытия списка годов
+      try {
+        await yearHeader.click();
+        console.log(`[DatePickerPage] ✅ Клик ${attempt} выполнен`);
+        await browser.pause(1500); // Пауза после клика
+        
+        // Проверяем открылся ли список годов
+        const currentYear = new Date().getFullYear();
+        const yearInList = await $(`//android.widget.TextView[@resource-id="android:id/text1" and @text="${currentYear}"]`);
+        isYearListOpened = await yearInList.isDisplayed().catch(() => false);
+        
+        console.log(`[DatePickerPage] Проверка после попытки ${attempt}: список годов открыт = ${isYearListOpened}`);
+        
+        if (isYearListOpened) {
+          console.log(`[DatePickerPage] ✅ Список годов успешно открылся на попытке ${attempt}`);
+          break;
+        } else {
+          console.log(`[DatePickerPage] ⚠️ Список годов НЕ открылся, повторяем клик...`);
+        }
+      } catch (error) {
+        console.log(`[DatePickerPage] ❌ Ошибка на попытке ${attempt}: ${error.message}`);
+      }
     }
     
-    // Проверяем что список годов действительно открылся
-    console.log('[DatePickerPage] Проверка открытия списка годов...');
-    try {
-      // Ищем любой элемент года в списке (например, текущий год)
-      const currentYear = new Date().getFullYear();
-      const yearInList = await $(`//android.widget.TextView[@resource-id="android:id/text1" and @text="${currentYear}"]`);
-      const isYearListDisplayed = await yearInList.isDisplayed();
-      console.log(`[DatePickerPage] ✅ Список годов открылся: ${isYearListDisplayed}`);
-    } catch (error) {
-      console.log(`[DatePickerPage] ⚠️ Не удалось проверить список годов: ${error.message}`);
+    if (!isYearListOpened) {
+      console.log(`[DatePickerPage] ❌ КРИТИЧНО: Список годов НЕ открылся после ${maxRetries} попыток!`);
+      // Пробуем через BasePage.click() как последнюю надежду
+      console.log('[DatePickerPage] Последняя попытка: Клик через BasePage.click()...');
+      await this.click(yearHeader);
+      await browser.pause(2000);
     }
     
     console.log('[DatePickerPage] ✅ Готово к выбору года');
